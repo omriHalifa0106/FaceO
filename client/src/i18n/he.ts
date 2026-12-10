@@ -239,6 +239,18 @@ export const he: Dict = {
         : 'תודה! FaceO ישתמש בפנים האלה כדי לזהות אותך בתמונות הבאות.',
   },
 
+  possible: {
+    title: 'מחפש/ת עוד תמונות שלך?',
+    body: 'הצגת פנים שדומות לך קצת (תאורה חלשה, פרופיל, משקפי שמש). אישור של אחת מהן גם מלמד את FaceO לזהות אותך.',
+    sensitivity: 'כמה רחוק לחפש',
+    levels: { off: 'רגיל', more: 'קצת יותר', max: 'מקסימום' },
+    none: 'אין עוד תמונות אפשריות שלך ברמה הזו.',
+    yes: 'זה אני',
+    no: 'לא',
+    viewPhoto: 'הצגת התמונה המלאה',
+    faceAlt: 'התאמה אפשרית',
+    confirmed: (more) => (more > 0 ? `תודה! זה מצא עוד ${count(more, 'תמונה אחת', 'תמונות')} שלך.` : 'תודה! נוסף לתמונות שלך.'),
+  },
   select: {
     start: 'בחירה',
     toolbar: 'תמונות נבחרות',
@@ -413,6 +425,7 @@ export const he: Dict = {
       'Could not delete the guest': 'לא ניתן למחוק את האורח',
       'Could not load tags': 'לא ניתן לטעון תיוגים',
       'Could not update the tag': 'לא ניתן לעדכן את התיוג',
+      'Could not look for more photos of you': 'לא ניתן לחפש עוד תמונות שלך',
       'Could not create a new guest': 'לא ניתן ליצור אורח חדש',
       'Could not remove the tag': 'לא ניתן להסיר את התיוג',
       'Could not load removal requests': 'לא ניתן לטעון בקשות הסרה',

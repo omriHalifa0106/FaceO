@@ -22,6 +22,7 @@ import type {
   PhotoFilter,
   PhotoHideRequest,
   PhotoInsert,
+  PossibleMatch,
   Profile,
   ProfileUpdate,
   Tag as TagRow,
@@ -552,6 +553,34 @@ export const Tag = {
 // =============================================================================
 // PhotoHide ("hide me" / removal requests)
 // =============================================================================
+// =============================================================================
+// "Maybe you?" — near misses of the automatic matcher (only distances come back)
+// =============================================================================
+export const PossibleMatches = {
+  /** groupId null = all my groups. maxDistance is capped server-side (0.65). */
+  list(groupId: UUID | null, maxDistance: number, page: Page = { limit: 60, offset: 0 }): Promise<Result<PossibleMatch[]>> {
+    return attempt(async () => {
+      const { data, error } = await supabase.rpc('list_my_possible_matches', {
+        p_group_id: groupId,
+        p_max_distance: maxDistance,
+        p_limit: page.limit,
+        p_offset: page.offset,
+      });
+      if (error) throw error;
+      return (data ?? []) as PossibleMatch[];
+    }, 'Could not look for more photos of you');
+  },
+
+  /** "No, that's not me": never suggest (or auto-tag) this face for me again. */
+  dismiss(tagId: UUID): Promise<Result<true>> {
+    return attempt(async () => {
+      const { error } = await supabase.rpc('dismiss_possible_match', { p_tag_id: tagId });
+      if (error) throw error;
+      return true as const;
+    }, 'Could not update the tag');
+  },
+};
+
 export const PhotoHide = {
   /** Requests on a photo visible to me: my own, or all of them if I'm the uploader/admin. */
   listByPhoto(photoId: UUID): Promise<Result<PhotoHideRequest[]>> {

@@ -10,6 +10,7 @@ import PhotoGrid from '@/components/PhotoGrid';
 import DownloadPhotosButton from '@/components/DownloadPhotosButton';
 import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
+import PossibleMatches from '@/components/PossibleMatches';
 import { useSelection } from '@/hooks/useSelection';
 import { collectAllPages } from '@/lib/download';
 import { Button, EmptyState, ErrorBanner, PageHeader, Spinner, SuccessBanner } from '@/components/ui';
@@ -98,6 +99,12 @@ export default function MyGallery() {
           />
           <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={() => void list.loadMore()} />
         </>
+      )}
+
+      {profile?.face_enrolled_at && (
+        <div className="mt-6">
+          <PossibleMatches groupId={null} onConfirmed={() => void list.reload()} />
+        </div>
       )}
 
       <SelectionBar selection={selection} visible={photos} zipName={t.download.zipSelected} />

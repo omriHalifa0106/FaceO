@@ -111,6 +111,18 @@ export interface PhotoHideRequest {
 }
 
 /** Normalised face box, all values 0..1 relative to the image. */
+/** A face that is close to the user's references, but not close enough to be tagged automatically. */
+export interface PossibleMatch {
+  tag_id: UUID;
+  photo_id: UUID;
+  group_id: UUID;
+  box: FaceBox;
+  /** L2 distance to the user's closest reference (0.5 = auto-tag threshold). */
+  distance: number;
+  storage_key: string;
+  thumb_key: string | null;
+}
+
 export interface FaceBox {
   x: number;
   y: number;

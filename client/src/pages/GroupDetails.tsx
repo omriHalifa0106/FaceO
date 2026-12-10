@@ -16,6 +16,7 @@ import FaceThumb from '@/components/FaceThumb';
 import DownloadPhotosButton from '@/components/DownloadPhotosButton';
 import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
+import PossibleMatches from '@/components/PossibleMatches';
 import { useSelection } from '@/hooks/useSelection';
 import { collectAllPages } from '@/lib/download';
 import { GroupForm } from '@/pages/Groups';
@@ -121,6 +122,7 @@ function PhotosTab({
 }) {
   const [filter, setFilterState] = useState<PhotoFilter>('all');
   const selection = useSelection<PhotoRow>();
+  const { profile } = useAuth();
   const setFilter = (f: PhotoFilter) => {
     selection.clear();
     setFilterState(f);
@@ -301,6 +303,8 @@ function PhotosTab({
           void pending.reload();
         }}
       />
+
+      {filter === 'mine' && profile?.face_enrolled_at && <PossibleMatches key={groupId} groupId={groupId} onConfirmed={refresh} />}
 
       <SelectionBar selection={selection} visible={photos} zipName={t.download.selectedZip(groupName)} />
 

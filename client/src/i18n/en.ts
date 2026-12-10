@@ -239,6 +239,18 @@ export const en = {
         : 'Thanks! FaceO will use this face to recognise you in future photos.',
   },
 
+  possible: {
+    title: 'Looking for more photos of you?',
+    body: 'Show faces that look a bit like you (poor light, side view, sunglasses). Confirming one also teaches FaceO your face.',
+    sensitivity: 'How far to look',
+    levels: { off: 'Normal', more: 'A bit more', max: 'Maximum' },
+    none: 'No more possible photos of you at this level.',
+    yes: "It's me",
+    no: 'No',
+    viewPhoto: 'View the whole photo',
+    faceAlt: 'Possible match',
+    confirmed: (more: number) => (more > 0 ? `Thanks! That also found ${plural(more, 'more photo', 'more photos')} of you.` : 'Thanks! Added to your photos.'),
+  },
   select: {
     start: 'Select',
     toolbar: 'Selected photos',
