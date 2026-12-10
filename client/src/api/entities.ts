@@ -11,6 +11,7 @@ import { attempt, type Result } from '@/lib/result';
 import type {
   EventGuest as EventGuestRow,
   Group as GroupRow,
+  GroupActivity,
   GroupInput,
   GroupMember,
   GroupPerson,
@@ -553,6 +554,28 @@ export const Tag = {
 // =============================================================================
 // PhotoHide ("hide me" / removal requests)
 // =============================================================================
+// =============================================================================
+// "What's new" counters
+// =============================================================================
+export const Activity = {
+  /** Groups with new photos (or new photos of me) since I last opened them. */
+  mine(): Promise<Result<GroupActivity[]>> {
+    return attempt(async () => {
+      const { data, error } = await supabase.rpc('my_group_activity');
+      if (error) throw error;
+      return (data ?? []) as GroupActivity[];
+    }, 'Could not check for new photos');
+  },
+
+  markSeen(groupId: UUID): Promise<Result<true>> {
+    return attempt(async () => {
+      const { error } = await supabase.rpc('mark_group_seen', { p_group_id: groupId });
+      if (error) throw error;
+      return true as const;
+    }, 'Could not update the group');
+  },
+};
+
 // =============================================================================
 // "Maybe you?" — near misses of the automatic matcher (only distances come back)
 // =============================================================================

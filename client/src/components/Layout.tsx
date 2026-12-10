@@ -1,9 +1,11 @@
 // src/components/Layout.tsx — app shell for authenticated pages
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Home, Images, LogOut, Menu, ScanFace, Upload, User as UserIcon, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useBackHandler } from '@/hooks/useBackHandler';
+import { useActivity } from '@/hooks/useActivity';
+import { startActivityPolling } from '@/lib/activity';
 import { Avatar, cn } from '@/components/ui';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -21,6 +23,19 @@ export default function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   useBackHandler(mobileOpen, () => setMobileOpen(false));
+  // Layout only renders for signed-in users: poll "what's new" while it's mounted.
+  useEffect(() => startActivityPolling(), []);
+  const activity = useActivity();
+  const badgeFor = (key: (typeof NAV)[number]['key']) => (key === 'groups' ? activity.total : 0);
+  const badge = (n: number, className: string) =>
+    n > 0 && (
+      <span
+        className={cn('min-w-5 rounded-full bg-red-500 px-1.5 text-center text-[11px] font-bold leading-5 text-white', className)}
+        aria-label={t.activity.badgeLabel(n)}
+      >
+        {n > 99 ? '99+' : n}
+      </span>
+    );
   const name = profile?.full_name || user?.email || '';
 
   const handleSignOut = async () => {
@@ -44,7 +59,8 @@ export default function Layout({ children }: { children: ReactNode }) {
           }
         >
           <item.icon size={19} />
-          {t.nav[item.key]}
+          <span className="flex-1">{t.nav[item.key]}</span>
+          {badge(badgeFor(item.key), '')}
         </NavLink>
       ))}
     </nav>
@@ -131,8 +147,9 @@ export default function Layout({ children }: { children: ReactNode }) {
           >
             {({ isActive }) => (
               <>
-                <span className={cn('flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-teal-50')}>
+                <span className={cn('relative flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-teal-50')}>
                   <item.icon size={21} />
+                  {badge(badgeFor(item.key), 'absolute -top-1 end-0.5')}
                 </span>
                 {t.nav.short[item.key]}
               </>

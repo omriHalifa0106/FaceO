@@ -257,6 +257,14 @@ export const en = {
     choose: 'Choose a photo of me',
     working: 'Finding your face…',
   },
+  activity: {
+    title: "What's new",
+    line: (photos: number, ofMe: number) =>
+      [photos ? `${plural(photos, 'new photo', 'new photos')}` : null, ofMe ? `${ofMe} of you` : null].filter(Boolean).join(' · '),
+    cardBadge: (photos: number, ofMe: number) => (ofMe ? `${photos || ofMe} new · ${ofMe} of you` : `${photos} new`),
+    badgeLabel: (n: number) => `${n} new photos`,
+    showMine: 'Show photos of me',
+  },
   possible: {
     title: 'Looking for more photos of you?',
     body: 'Show faces that look a bit like you (poor light, side view, sunglasses). Confirming one also teaches FaceO your face.',

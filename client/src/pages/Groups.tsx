@@ -7,6 +7,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { Badge, Button, EmptyState, ErrorBanner, Field, Input, Modal, PageHeader, Spinner, TextArea, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import GroupCover from '@/components/GroupCover';
+import { useActivity } from '@/hooks/useActivity';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { GroupKind } from '@/types';
 
@@ -80,6 +81,7 @@ export default function Groups() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const groups = useAsync(() => Group.list(), []);
+  const activity = useActivity();
   const { t } = useI18n();
   const creating = params.get('create') === '1';
   const closeCreate = () => setParams({}, { replace: true });
@@ -118,6 +120,11 @@ export default function Groups() {
                 <span className="absolute start-3 top-3">
                   <Badge tone={g.kind === 'event' ? 'teal' : 'slate'}>{t.groups.kindBadge(g.kind)}</Badge>
                 </span>
+                {activity.byGroup.get(g.id) && (
+                  <span className="absolute end-3 top-3 rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold text-white shadow">
+                    {t.activity.cardBadge(activity.byGroup.get(g.id)!.new_photos, activity.byGroup.get(g.id)!.new_photos_of_me)}
+                  </span>
+                )}
               </div>
               <div className="p-4">
                 <h3 className="mb-1 line-clamp-1 font-semibold text-slate-900">{g.name}</h3>

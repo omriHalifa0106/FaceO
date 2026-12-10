@@ -111,6 +111,17 @@ export interface PhotoHideRequest {
 }
 
 /** Normalised face box, all values 0..1 relative to the image. */
+/** What's new in one of my groups since I last opened it (in-app notifications). */
+export interface GroupActivity {
+  group_id: UUID;
+  group_name: string;
+  /** Others' uploads since I last opened the group. */
+  new_photos: number;
+  /** Photos I was newly recognised in since then. */
+  new_photos_of_me: number;
+  latest_at: string | null;
+}
+
 /** A face that is close to the user's references, but not close enough to be tagged automatically. */
 export interface PossibleMatch {
   tag_id: UUID;

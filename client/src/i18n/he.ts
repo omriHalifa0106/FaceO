@@ -257,6 +257,14 @@ export const he: Dict = {
     choose: 'בחירת תמונה שלי',
     working: 'מחפש את הפנים שלך…',
   },
+  activity: {
+    title: 'מה חדש',
+    line: (photos, ofMe) =>
+      [photos ? count(photos, 'תמונה חדשה אחת', 'תמונות חדשות') : null, ofMe ? `${ofMe} שלך` : null].filter(Boolean).join(' · '),
+    cardBadge: (photos, ofMe) => (ofMe ? `${photos || ofMe} חדשות · ${ofMe} שלך` : `${photos} חדשות`),
+    badgeLabel: (n) => `${n} תמונות חדשות`,
+    showMine: 'הצגת התמונות שלי',
+  },
   possible: {
     title: 'מחפש/ת עוד תמונות שלך?',
     body: 'הצגת פנים שדומות לך קצת (תאורה חלשה, פרופיל, משקפי שמש). אישור של אחת מהן גם מלמד את FaceO לזהות אותך.',

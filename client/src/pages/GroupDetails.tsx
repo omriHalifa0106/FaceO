@@ -21,6 +21,7 @@ import InviteQr from '@/components/InviteQr';
 import { HAS_PUBLIC_APP_URL } from '@/lib/appUrl';
 import { isNativeApp } from '@/lib/native';
 import { useSelection } from '@/hooks/useSelection';
+import { getActivity, markGroupSeen } from '@/lib/activity';
 import { collectAllPages } from '@/lib/download';
 import { GroupForm } from '@/pages/Groups';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, Modal, PageHeader, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
@@ -144,6 +145,12 @@ function PhotosTab({
   const { t } = useI18n();
 
   const pending = useAsync(() => Photo.listUnprocessed(groupId, 500), [groupId]);
+
+  // What was new when I opened the photos; then mark it all seen.
+  const [news] = useState(() => getActivity().byGroup.get(groupId) ?? null);
+  useEffect(() => {
+    void markGroupSeen(groupId);
+  }, [groupId]);
   const background = useGroupQueue(groupId);
 
   // Background face scans: patch finished photos in place (badges, thumbnails)
@@ -246,6 +253,15 @@ function PhotosTab({
           <Button className="flex-1 sm:flex-none" onClick={() => setUploadOpen(true)}><Upload size={16} /> {t.photos.upload}</Button>
         </div>
       </div>
+
+      {news && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-teal-100 bg-teal-50/60">
+          <p className="text-sm font-medium text-teal-900">{t.activity.line(news.new_photos, news.new_photos_of_me)}</p>
+          {news.new_photos_of_me > 0 && filter !== 'mine' && (
+            <Button variant="secondary" onClick={() => setFilter('mine')}>{t.activity.showMine}</Button>
+          )}
+        </Card>
+      )}
 
       {pendingCount > 0 && (
         <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-100 bg-amber-50/60">
