@@ -1,13 +1,16 @@
 // src/pages/MyGallery.tsx — every photo (all groups) where the current user was recognised
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Images, ScanFace } from 'lucide-react';
+import { CheckSquare, Images, ScanFace } from 'lucide-react';
 import { Photo, type PhotoWithGroup } from '@/api/entities';
 import { resolveMyGuestTags } from '@/lib/guestResolution';
 import { useAuth } from '@/context/AuthContext';
 import { usePaged } from '@/hooks/usePaged';
 import PhotoGrid from '@/components/PhotoGrid';
 import DownloadPhotosButton from '@/components/DownloadPhotosButton';
+import SelectionBar from '@/components/SelectionBar';
+import LoadMore from '@/components/LoadMore';
+import { useSelection } from '@/hooks/useSelection';
 import { collectAllPages } from '@/lib/download';
 import { Button, EmptyState, ErrorBanner, PageHeader, Spinner, SuccessBanner } from '@/components/ui';
 import { r2PublicUrl } from '@/lib/supabaseClient';
@@ -22,6 +25,7 @@ export default function MyGallery() {
   const list = usePaged<PhotoWithGroup>((page) => Photo.listMine(page), [], PAGE_SIZE);
   const photos = list.items;
   const [preview, setPreview] = useState<string | null>(null);
+  const selection = useSelection<PhotoWithGroup>();
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<AppError | null>(null);
@@ -46,6 +50,11 @@ export default function MyGallery() {
             {profile?.face_enrolled_at && (
               <Button variant="secondary" loading={searching} onClick={() => void searchAgain()}>
                 <ScanFace size={16} /> {t.gallery.searchAgain}
+              </Button>
+            )}
+            {photos.length > 0 && (
+              <Button variant="secondary" onClick={() => selection.start()}>
+                <CheckSquare size={16} /> {t.select.start}
               </Button>
             )}
             {photos.length > 0 && (
@@ -79,14 +88,17 @@ export default function MyGallery() {
         )
       ) : (
         <>
-          <PhotoGrid photos={photos} caption={(p) => p.group?.name ?? null} onOpen={(p) => setPreview(r2PublicUrl(p.storage_key))} />
-          {list.hasMore && (
-            <div className="mt-5 flex justify-center">
-              <Button variant="secondary" loading={list.loadingMore} onClick={() => void list.loadMore()}>{t.common.loadMore}</Button>
-            </div>
-          )}
+          <PhotoGrid
+            photos={photos}
+            caption={(p) => p.group?.name ?? null}
+            onOpen={(p) => setPreview(r2PublicUrl(p.storage_key))}
+            selection={selection}
+          />
+          <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={() => void list.loadMore()} />
         </>
       )}
+
+      <SelectionBar selection={selection} visible={photos} zipName={t.download.zipSelected} />
 
       {preview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setPreview(null)}>

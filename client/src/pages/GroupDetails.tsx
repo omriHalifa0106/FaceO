@@ -1,10 +1,11 @@
 // src/pages/GroupDetails.tsx — one group/event: photos, people, members, invite, settings
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Images, Link2, LogOut, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
+import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
 import { Group, Photo } from '@/api/entities';
 import { processPendingPhotos, type BatchProgress } from '@/lib/guestResolution';
 import { useAsync } from '@/hooks/useAsync';
+import { useGroupQueue, useQueueEvents } from '@/hooks/useBackgroundQueue';
 import { usePaged } from '@/hooks/usePaged';
 import { useGroupData } from '@/hooks/useGroupData';
 import { useAuth } from '@/context/AuthContext';
@@ -13,6 +14,9 @@ import PhotoViewer from '@/components/PhotoViewer';
 import UploadPanel from '@/components/UploadPanel';
 import FaceThumb from '@/components/FaceThumb';
 import DownloadPhotosButton from '@/components/DownloadPhotosButton';
+import SelectionBar from '@/components/SelectionBar';
+import LoadMore from '@/components/LoadMore';
+import { useSelection } from '@/hooks/useSelection';
 import { collectAllPages } from '@/lib/download';
 import { GroupForm } from '@/pages/Groups';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, Modal, PageHeader, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
@@ -115,7 +119,12 @@ function PhotosTab({
   context: NonNullable<ReturnType<typeof useGroupData>['viewerContext']>;
   onChanged: () => void;
 }) {
-  const [filter, setFilter] = useState<PhotoFilter>('all');
+  const [filter, setFilterState] = useState<PhotoFilter>('all');
+  const selection = useSelection<PhotoRow>();
+  const setFilter = (f: PhotoFilter) => {
+    selection.clear();
+    setFilterState(f);
+  };
   const list = usePaged<PhotoRow>((page) => Photo.listByGroup(groupId, filter, page), [groupId, filter], PAGE_SIZE);
   const photos = list.items;
   const [viewIndex, setViewIndex] = useState<number | null>(null);
@@ -127,6 +136,37 @@ function PhotosTab({
   const { t } = useI18n();
 
   const pending = useAsync(() => Photo.listUnprocessed(groupId, 500), [groupId]);
+  const background = useGroupQueue(groupId);
+
+  // Background face scans: patch finished photos in place (badges, thumbnails)
+  // in small batches, then reload everything once the group's queue is empty
+  // (filters like "I'm in" depend on the new tags).
+  const finishedIds = useRef(new Set<UUID>());
+  const patchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { replaceWhere } = list;
+  const flushPatches = async () => {
+    patchTimer.current = null;
+    const ids = [...finishedIds.current];
+    finishedIds.current.clear();
+    const res = await Photo.getMany(ids);
+    if (!res.data) return;
+    const fresh = new Map(res.data.map((p) => [p.id, p]));
+    replaceWhere((p) => fresh.get(p.id));
+  };
+  useQueueEvents(groupId, (e) => {
+    if (e.type === 'group-idle') {
+      if (patchTimer.current) clearTimeout(patchTimer.current);
+      patchTimer.current = null;
+      finishedIds.current.clear();
+      refresh();
+      return;
+    }
+    finishedIds.current.add(e.photoId);
+    patchTimer.current ??= setTimeout(() => void flushPatches(), 1500);
+  });
+  useEffect(() => () => {
+    if (patchTimer.current) clearTimeout(patchTimer.current);
+  }, []);
 
   useEffect(() => () => scanAbort.current?.abort(), []);
 
@@ -159,18 +199,20 @@ function PhotosTab({
     refresh();
   };
 
-  const pendingCount = pending.data?.length ?? 0;
+  // Photos queued in this tab's background run aren't "pending work" for the user.
+  const pendingCount = background ? 0 : pending.data?.length ?? 0;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        {/* Chips scroll sideways on phones instead of wrapping into several rows. */}
+        <div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 sm:pb-0">
           {[...FILTERS, ...(context.myRole === 'member' ? [] : ADMIN_FILTERS)].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
               className={cn(
-                'rounded-full px-3.5 py-1.5 text-sm font-medium transition',
+                'shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition',
                 filter === f ? 'bg-teal-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400',
               )}
             >
@@ -178,16 +220,22 @@ function PhotosTab({
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          {photos.length > 0 && (
+            <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => selection.start()}>
+              <CheckSquare size={16} /> {t.select.start}
+            </Button>
+          )}
           {filter !== 'removal_requests' && (
             <DownloadPhotosButton
               key={filter}
+              className="flex-1 sm:flex-none"
               label={t.download.groupButton[filter]}
               zipName={t.download.groupZip(groupName, filter)}
               load={() => collectAllPages((page) => Photo.listByGroup(groupId, filter, page))}
             />
           )}
-          <Button onClick={() => setUploadOpen(true)}><Upload size={16} /> {t.photos.upload}</Button>
+          <Button className="flex-1 sm:flex-none" onClick={() => setUploadOpen(true)}><Upload size={16} /> {t.photos.upload}</Button>
         </div>
       </div>
 
@@ -202,6 +250,17 @@ function PhotosTab({
           ) : (
             <Button variant="secondary" onClick={() => void runScan()}><RefreshCw size={15} /> {t.photos.scanNow}</Button>
           )}
+        </Card>
+      )}
+      {background && (
+        <Card className="space-y-2 border-teal-100 bg-teal-50/60">
+          <div className="flex items-center gap-2 text-sm text-teal-900">
+            <ScanFace size={18} className="animate-pulse" />
+            {t.photos.backgroundScanning(background.done, background.total, background.faces)}
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-teal-100">
+            <div className="h-full bg-teal-500 transition-all" style={{ width: `${background.total ? (background.done / background.total) * 100 : 0}%` }} />
+          </div>
         </Card>
       )}
       {scan && (
@@ -222,12 +281,8 @@ function PhotosTab({
         </EmptyState>
       ) : (
         <>
-          <PhotoGrid photos={photos} onOpen={(_, i) => setViewIndex(i)} />
-          {list.hasMore && (
-            <div className="flex justify-center">
-              <Button variant="secondary" loading={list.loadingMore} onClick={() => void list.loadMore()}>{t.common.loadMore}</Button>
-            </div>
-          )}
+          <PhotoGrid photos={photos} onOpen={(_, i) => setViewIndex(i)} selection={selection} />
+          <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={() => void list.loadMore()} />
         </>
       )}
 
@@ -247,8 +302,17 @@ function PhotosTab({
         }}
       />
 
+      <SelectionBar selection={selection} visible={photos} zipName={t.download.selectedZip(groupName)} />
+
       <Modal open={uploadOpen} onClose={() => setUploadOpen(false)} title={t.photos.uploadTitle}>
-        <UploadPanel groupId={groupId} onUploaded={refresh} />
+        <UploadPanel
+          groupId={groupId}
+          onUploaded={({ failed }) => {
+            refresh();
+            // Keep the dialog open only when something needs the user's attention.
+            if (failed === 0) setUploadOpen(false);
+          }}
+        />
       </Modal>
     </div>
   );

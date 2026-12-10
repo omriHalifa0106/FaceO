@@ -1,6 +1,6 @@
 // src/pages/Upload.tsx — pick a group, then upload many photos
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Group } from '@/api/entities';
 import { useAsync } from '@/hooks/useAsync';
 import UploadPanel from '@/components/UploadPanel';
@@ -11,6 +11,7 @@ export default function Upload() {
   const [params] = useSearchParams();
   const groups = useAsync(() => Group.list(), []);
   const { t } = useI18n();
+  const navigate = useNavigate();
   const [selected, setSelected] = useState<string>(params.get('group') ?? '');
   const groupId = selected || groups.data?.[0]?.id || '';
   const current = groups.data?.find((g) => g.id === groupId);
@@ -40,7 +41,14 @@ export default function Upload() {
               </select>
             </Field>
           </Card>
-          {groupId && <UploadPanel key={groupId} groupId={groupId} />}
+          {groupId && (
+            <UploadPanel
+              key={groupId}
+              groupId={groupId}
+              // Faces keep being found in the background; show the photos right away.
+              onUploaded={({ uploaded, failed }) => uploaded > 0 && failed === 0 && navigate(`/groups/${groupId}`)}
+            />
+          )}
           {current && (
             <Link to={`/groups/${current.id}`} className="inline-block text-sm font-medium text-teal-700 hover:underline">
               {t.upload.open(current.name)}

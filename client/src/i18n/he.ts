@@ -38,6 +38,7 @@ export const he: Dict = {
   },
 
   nav: {
+    short: { home: 'בית', groups: 'קבוצות', upload: 'העלאה', photosOfMe: 'התמונות שלי', profile: 'פרופיל' },
     home: 'בית',
     groups: 'קבוצות ואירועים',
     upload: 'העלאה',
@@ -137,6 +138,8 @@ export const he: Dict = {
     uploadTitle: 'העלאת תמונות',
     pending: (n) => `${count(n, 'תמונה אחת עדיין צריכה', 'תמונות עדיין צריכות')} עיבוד (סריקת פנים או תמונה מוקטנת).`,
     scanning: (done, total) => `סורק ${done}/${total}…`,
+    backgroundScanning: (done, total, faces) =>
+      `מזהה פנים ברקע: ${done}/${total}${faces ? ` · ${faces} פנים עד עכשיו` : ''}. אפשר להמשיך לגלוש.`,
     scanNow: 'סרוק עכשיו',
     stop: 'עצור',
     scanDone: (parts) => (parts.length ? `הסתיים: ${parts.join(', ')}.` : 'אין מה לעשות.'),
@@ -231,6 +234,15 @@ export const he: Dict = {
         : 'תודה! FaceO ישתמש בפנים האלה כדי לזהות אותך בתמונות הבאות.',
   },
 
+  select: {
+    start: 'בחירה',
+    toolbar: 'תמונות נבחרות',
+    count: (n) => (n ? `${n} נבחרו` : 'הקש/י על תמונות לבחירה'),
+    all: 'הכל',
+    none: 'נקה',
+    download: 'הורדה',
+    cancel: 'סיום בחירה',
+  },
   upload: {
     title: 'העלאת תמונות',
     subtitle: 'התמונות עולות ישירות לאחסון מאובטח; הפנים מזוהות במכשיר שלך.',
@@ -240,7 +252,7 @@ export const he: Dict = {
     open: (name) => `מעבר אל ${name} ←`,
     dropTitle: 'גרור/י תמונות לכאן או לחץ/י לבחירה',
     dropHint: 'JPEG, PNG או WebP · עד 25MB כל אחת · כמה בבת אחת',
-    scanFaces: 'זיהוי פנים במכשיר הזה מיד אחרי ההעלאה',
+    scanFaces: 'זיהוי פנים במכשיר הזה ברקע אחרי ההעלאה',
     progress: (done, total, failed) => `${done}/${total} הועלו${failed ? ` · ${failed} נכשלו` : ''}`,
     stages: {
       queued: 'ממתין',
@@ -332,6 +344,17 @@ export const he: Dict = {
     finished: (done, failed) =>
       `הורדו ${count(done, 'תמונה אחת', 'תמונות')}${failed ? ` (${failed} לא הצליחו לרדת)` : ''}.`,
     cancelled: 'ההורדה בוטלה.',
+    saveToPhone: 'שמירה לטלפון',
+    shareNote: '"שמירה לטלפון" מכניסה את התמונות ישר לגלריה. ZIP הוא קובץ אחד.',
+    tooManyToShare: (max) => `כדי לשמור ישר לגלריה, בחר/י עד ${max} תמונות בכל פעם. כמות גדולה יותר יורדת כ-ZIP.`,
+    preparing: (done, total) => `מכין ${done}/${total}…`,
+    shareReady: (n, failed) =>
+      `${count(n, 'תמונה אחת מוכנה', 'תמונות מוכנות')}${failed ? ` (${failed} לא ירדו)` : ''}. לחץ/י למטה ובחר/י "שמירת תמונות".`,
+    openShare: (n) => `שמירת ${count(n, 'תמונה אחת', 'תמונות')}`,
+    shared: (n, failed) => `${count(n, 'תמונה אחת נשמרה', 'תמונות נשמרו')}${failed ? ` (${failed} לא ירדו)` : ''}.`,
+    zipSelected: 'FaceO - תמונות נבחרות.zip',
+    selectedZip: (group) => `${group} - נבחרות.zip`,
+    personZip: (name) => `${name}.zip`,
     zipAll: 'FaceO - התמונות שלי.zip',
     groupZip: (group, filter) =>
       ({

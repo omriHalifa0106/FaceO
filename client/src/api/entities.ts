@@ -391,6 +391,16 @@ export const Photo = {
     }, 'Photo not found');
   },
 
+  /** Fresh rows for a few photos (e.g. after background processing updated them). */
+  getMany(photoIds: UUID[]): Promise<Result<PhotoRow[]>> {
+    return attempt(async () => {
+      if (!photoIds.length) return [];
+      const { data, error } = await supabase.from('photos').select(PHOTO_COLUMNS).in('id', photoIds);
+      if (error) throw error;
+      return (data ?? []) as PhotoRow[];
+    }, 'Could not load photos');
+  },
+
   /** Insert the DB row for a file that is already in R2 (see lib/storage.ts). */
   create(row: PhotoInsert): Promise<Result<PhotoRow>> {
     return attempt(async () => {

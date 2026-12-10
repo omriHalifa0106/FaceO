@@ -2,13 +2,18 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { CheckCircle2, ImagePlus, Loader2, ScanFace, XCircle } from 'lucide-react';
 import { ACCEPTED_IMAGE_TYPES, uploadPhotos, type UploadProgress } from '@/lib/storage';
-import { processPhoto } from '@/lib/guestResolution';
+import { enqueuePhoto } from '@/lib/backgroundProcessing';
 import { Button, cn } from '@/components/ui';
 import type { UUID } from '@/types';
 import { useI18n } from '@/i18n/I18nProvider';
 
 
-export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; onUploaded?: () => void }) {
+export interface UploadSummary {
+  uploaded: number;
+  failed: number;
+}
+
+export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; onUploaded?: (summary: UploadSummary) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [items, setItems] = useState<UploadProgress[]>([]);
@@ -24,19 +29,21 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
     setRunning(true);
     setItems(files.map((file, index) => ({ index, file, stage: 'queued', percent: 0 })));
 
-    await uploadPhotos(groupId, files, {
+    const results = await uploadPhotos(groupId, files, {
       signal: controller.signal,
       onProgress: (p) => setItems((prev) => prev.map((it) => (it.index === p.index ? p : it))),
+      // Thumbnail + face scan run in the app-wide background queue, so the
+      // upload finishes (and the photos show) without waiting for them.
       // Always render the thumbnail; detect faces only if the box is ticked.
-      afterSave: async (photo, file) => {
-        const res = await processPhoto(photo, file, { skipFaces: !scanFaces });
-        if (res.error) throw res.error;
-      },
+      afterSave: async (photo, file) => enqueuePhoto(photo, file, { skipFaces: !scanFaces }),
     });
 
     setRunning(false);
     abortRef.current = null;
-    onUploaded?.();
+    onUploaded?.({
+      uploaded: results.filter((r) => r.stage === 'done').length,
+      failed: results.filter((r) => r.stage === 'error').length,
+    });
   };
 
   const onDrop = (e: DragEvent) => {

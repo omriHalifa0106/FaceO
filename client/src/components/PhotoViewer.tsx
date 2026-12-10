@@ -1,5 +1,5 @@
 // src/components/PhotoViewer.tsx — full photo with face boxes and tag management
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
 import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, RefreshCw, Trash2, Undo2, UserMinus } from 'lucide-react';
 import { Tag as TagApi, Photo as PhotoApi, PhotoHide } from '@/api/entities';
 import { processPhoto } from '@/lib/guestResolution';
@@ -56,6 +56,27 @@ export default function PhotoViewer<P extends Photo>({
   ]);
   const tagList = details.data?.tags ?? [];
   const requestList = details.data?.requests ?? [];
+
+  // Swipe: sideways = previous/next photo, down = close. Ignored for pinch-zoom.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: TouchEvent) => {
+    swipeStart.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      // Content flows right-to-left in RTL, so "next" is a swipe to the right there.
+      const forward = dir === 'rtl' ? dx > 0 : dx < 0;
+      if (forward) next();
+      else prev();
+    } else if (dy > 90 && dy > Math.abs(dx) * 1.5) {
+      onClose();
+    }
+  };
 
   // Show face boxes only once THIS photo's image is on screen.
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
@@ -153,10 +174,14 @@ export default function PhotoViewer<P extends Photo>({
   const onRescan = () => run('rescan', () => processPhoto(photo, undefined, { forceFaces: true }));
 
   return (
-    <Modal open={open} onClose={onClose} wide title={<span className="text-sm text-slate-500">{formatDate(photo.created_at)}</span>}>
+    <Modal open={open} onClose={onClose} wide fullScreenMobile title={<span className="text-sm text-slate-500">{formatDate(photo.created_at)}</span>}>
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
         {/* Photo with face boxes */}
-        <div className="relative flex items-center justify-center rounded-xl bg-slate-900">
+        <div
+          className="relative -mx-5 -mt-5 flex touch-pan-y items-center justify-center bg-slate-900 sm:mx-0 sm:mt-0 sm:rounded-xl"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
           <div className="relative inline-block">
             {!imageReady && thumbUrl && (
               <img src={thumbUrl} alt="" className="block h-[70vh] max-h-[70vh] max-w-full object-contain blur-[1px]" />
@@ -187,12 +212,12 @@ export default function PhotoViewer<P extends Photo>({
             ))}
           </div>
           {index! > 0 && (
-            <button onClick={prev} className="absolute start-2 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 hover:bg-white" aria-label={tr.common.previous}>
+            <button onClick={prev} className="absolute start-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 hover:bg-white" aria-label={tr.common.previous}>
               <ChevronLeft size={20} className="rtl:-scale-x-100" />
             </button>
           )}
           {index! < photos.length - 1 && (
-            <button onClick={next} className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 hover:bg-white" aria-label={tr.common.next}>
+            <button onClick={next} className="absolute end-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 hover:bg-white" aria-label={tr.common.next}>
               <ChevronRight size={20} className="rtl:-scale-x-100" />
             </button>
           )}

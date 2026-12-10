@@ -59,7 +59,7 @@ export function processPhoto(
 
     let analysis;
     try {
-      analysis = await analyzeImage(input, { detect, thumbnail });
+      analysis = await analyzeImage(input, { detect, thumbnail, smallFaces: true });
     } catch (err) {
       if (detect) await supabase.rpc('mark_photo_face_failed', { p_photo_id: photo.id });
       throw err;

@@ -37,6 +37,8 @@ export const en = {
   },
 
   nav: {
+    /** Short labels for the phone bottom bar. */
+    short: { home: 'Home', groups: 'Groups', upload: 'Upload', photosOfMe: 'My photos', profile: 'Profile' },
     home: 'Home',
     groups: 'Groups & events',
     upload: 'Upload',
@@ -136,6 +138,8 @@ export const en = {
     uploadTitle: 'Upload photos',
     pending: (n: number) => `${plural(n, 'photo', 'photos')} still need processing (face scan or thumbnail).`,
     scanning: (done: number, total: number) => `Scanning ${done}/${total}…`,
+    backgroundScanning: (done: number, total: number, faces: number) =>
+      `Finding faces in the background: ${done}/${total}${faces ? ` · ${plural(faces, 'face', 'faces')} so far` : ''}. You can keep browsing.`,
     scanNow: 'Scan now',
     stop: 'Stop',
     scanDone: (parts: string[]) => (parts.length ? `Done: ${parts.join(', ')}.` : 'Nothing to do.'),
@@ -230,6 +234,15 @@ export const en = {
         : 'Thanks! FaceO will use this face to recognise you in future photos.',
   },
 
+  select: {
+    start: 'Select',
+    toolbar: 'Selected photos',
+    count: (n: number) => (n ? `${n} selected` : 'Tap photos to select'),
+    all: 'All',
+    none: 'None',
+    download: 'Download',
+    cancel: 'Stop selecting',
+  },
   upload: {
     title: 'Upload photos',
     subtitle: 'Photos go straight to secure storage; faces are found on your device.',
@@ -239,7 +252,7 @@ export const en = {
     open: (name: string) => `Open ${name} →`,
     dropTitle: 'Drop photos here or click to choose',
     dropHint: 'JPEG, PNG or WebP · up to 25 MB each · many at once',
-    scanFaces: 'Find faces on this device right after upload',
+    scanFaces: 'Find faces on this device in the background after upload',
     progress: (done: number, total: number, failed: number) => `${done}/${total} uploaded${failed ? ` · ${failed} failed` : ''}`,
     stages: {
       queued: 'Waiting',
@@ -332,6 +345,17 @@ export const en = {
     finished: (done: number, failed: number) =>
       `Downloaded ${plural(done, 'photo', 'photos')}${failed ? ` (${failed} could not be downloaded)` : ''}.`,
     cancelled: 'Download cancelled.',
+    saveToPhone: 'Save to phone',
+    shareNote: 'Save to phone puts the photos straight into your gallery. The ZIP is a single file.',
+    tooManyToShare: (max: number) => `To save straight to your gallery, select up to ${max} photos at a time. Larger sets download as a ZIP.`,
+    preparing: (done: number, total: number) => `Preparing ${done}/${total}…`,
+    shareReady: (n: number, failed: number) =>
+      `${plural(n, 'photo', 'photos')} ready${failed ? ` (${failed} could not be downloaded)` : ''}. Tap below, then choose "Save images".`,
+    openShare: (n: number) => `Save ${plural(n, 'photo', 'photos')}`,
+    shared: (n: number, failed: number) => `Shared ${plural(n, 'photo', 'photos')}${failed ? ` (${failed} could not be downloaded)` : ''}.`,
+    zipSelected: 'FaceO - selected photos.zip',
+    selectedZip: (group: string) => `${group} - selected.zip`,
+    personZip: (name: string) => `${name}.zip`,
     zipAll: 'FaceO - my photos.zip',
     groupZip: (group: string, filter: 'all' | 'mine' | 'with_others' | 'no_faces'): string =>
       ({

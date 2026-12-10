@@ -60,5 +60,10 @@ export function usePaged<T>(loader: (page: Page) => Promise<Result<T[]>>, deps: 
     });
   }, []);
 
-  return { items, hasMore, loading, loadingMore, error, reload, loadMore, removeWhere };
+  /** Replace items in place (same position) without refetching the list. */
+  const replaceWhere = useCallback((next: (item: T) => T | undefined) => {
+    setItems((prev) => prev.map((x) => next(x) ?? x));
+  }, []);
+
+  return { items, hasMore, loading, loadingMore, error, reload, loadMore, removeWhere, replaceWhere };
 }

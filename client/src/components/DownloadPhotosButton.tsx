@@ -1,123 +1,112 @@
-// src/components/DownloadPhotosButton.tsx — "download the photos I'm in" as a ZIP.
-// Two steps on purpose: the first click lists the photos (count + size), the
-// second click opens the save dialog, which needs a fresh user gesture.
-import { useRef, useState } from 'react';
-import { Download } from 'lucide-react';
-import {
-  canStreamToDisk,
-  chooseSaveTarget,
-  formatBytes,
-  writePhotosZip,
-  type DownloadablePhoto,
-  type DownloadProgress,
-} from '@/lib/download';
+// src/components/DownloadPhotosButton.tsx — download photos as a ZIP, or on phones
+// save them straight to the gallery through the share sheet.
+// Every save step starts from its own tap on purpose: the save dialog and the
+// share sheet both need a fresh user gesture.
+import { Download, Smartphone } from 'lucide-react';
+import { MAX_SHARE_FILES, canSharePhotoFiles, canStreamToDisk, formatBytes, type DownloadablePhoto } from '@/lib/download';
+import { useDownloadDialog } from '@/hooks/useDownloadDialog';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button, ErrorBanner, Modal, SuccessBanner } from '@/components/ui';
-import type { AppError, Result } from '@/lib/result';
+import type { Result } from '@/lib/result';
 
-type State =
-  | { step: 'idle' }
-  | { step: 'listing' }
-  | { step: 'ready'; photos: DownloadablePhoto[] }
-  | { step: 'downloading'; photos: DownloadablePhoto[]; progress: DownloadProgress }
-  | { step: 'finished'; message: string; tone: 'ok' | 'info' }
-  | { step: 'error'; error: AppError };
+export function DownloadDialog({ dialog }: { dialog: ReturnType<typeof useDownloadDialog> }) {
+  const { t } = useI18n();
+  const { state } = dialog;
+  const totalBytes = (photos: DownloadablePhoto[]) => photos.reduce((sum, p) => sum + (Number(p.size_bytes) || 0), 0);
+  const shareable = canSharePhotoFiles();
+
+  return (
+    <Modal open={state.step !== 'idle' && state.step !== 'listing'} onClose={dialog.close} title={t.download.title}>
+      <div className="space-y-4">
+        {state.step === 'ready' && (
+          <>
+            <p className="text-lg font-semibold text-slate-900">
+              {t.download.summary(state.photos.length, formatBytes(totalBytes(state.photos)))}
+            </p>
+            {shareable && state.photos.length <= MAX_SHARE_FILES ? (
+              <p className="text-sm text-slate-500">{t.download.shareNote}</p>
+            ) : shareable ? (
+              <p className="text-sm text-slate-500">{t.download.tooManyToShare(MAX_SHARE_FILES)}</p>
+            ) : (
+              <p className="text-sm text-slate-500">{canStreamToDisk() ? t.download.streamNote : t.download.memoryNote}</p>
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              {shareable && state.photos.length <= MAX_SHARE_FILES && (
+                <Button className="py-3" onClick={() => void dialog.prepareShare(state.photos)}>
+                  <Smartphone size={16} /> {t.download.saveToPhone}
+                </Button>
+              )}
+              <Button
+                className="py-3"
+                variant={shareable && state.photos.length <= MAX_SHARE_FILES ? 'secondary' : 'primary'}
+                onClick={() => void dialog.startZip(state.photos)}
+              >
+                <Download size={16} /> {t.download.start}
+              </Button>
+              <Button variant="ghost" onClick={dialog.close}>
+                {t.common.cancel}
+              </Button>
+            </div>
+          </>
+        )}
+
+        {state.step === 'downloading' && (
+          <>
+            <p className="text-sm font-medium text-slate-700">
+              {(state.mode === 'share' ? t.download.preparing : t.download.progress)(
+                state.progress.done + state.progress.failed,
+                state.progress.total,
+              )}
+            </p>
+            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full bg-teal-500 transition-all"
+                style={{ width: `${((state.progress.done + state.progress.failed) / Math.max(1, state.progress.total)) * 100}%` }}
+              />
+            </div>
+            <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={dialog.abort}>
+              {t.common.cancel}
+            </Button>
+          </>
+        )}
+
+        {state.step === 'share-ready' && (
+          <>
+            <p className="text-sm text-slate-600">{t.download.shareReady(state.files.length, state.failed)}</p>
+            <Button className="w-full py-3" onClick={() => void dialog.share(state.files, state.failed)}>
+              <Smartphone size={16} /> {t.download.openShare(state.files.length)}
+            </Button>
+          </>
+        )}
+
+        {state.step === 'finished' &&
+          (state.tone === 'ok' ? <SuccessBanner>{state.message}</SuccessBanner> : <p className="text-sm text-slate-600">{state.message}</p>)}
+        {state.step === 'error' && <ErrorBanner error={state.error} />}
+      </div>
+    </Modal>
+  );
+}
 
 export default function DownloadPhotosButton({
   load,
   zipName,
   label,
   variant = 'secondary',
+  className,
 }: {
   load: () => Promise<Result<DownloadablePhoto[]>>;
   zipName: string;
   label: string;
   variant?: 'primary' | 'secondary';
+  className?: string;
 }) {
-  const { t } = useI18n();
-  const [state, setState] = useState<State>({ step: 'idle' });
-  const abortRef = useRef<AbortController | null>(null);
-
-  const open = async () => {
-    setState({ step: 'listing' });
-    const res = await load();
-    if (res.error) setState({ step: 'error', error: res.error });
-    else if (res.data.length === 0) setState({ step: 'finished', message: t.download.none, tone: 'info' });
-    else setState({ step: 'ready', photos: res.data });
-  };
-
-  const start = async (photos: DownloadablePhoto[]) => {
-    // Straight from the click: the save dialog requires user activation.
-    const target = await chooseSaveTarget(zipName);
-    if (!target) return; // user closed the save dialog
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setState({ step: 'downloading', photos, progress: { done: 0, failed: 0, total: photos.length } });
-
-    const res = await writePhotosZip(target, photos, {
-      signal: controller.signal,
-      onProgress: (progress) => setState((s) => (s.step === 'downloading' ? { ...s, progress } : s)),
-    });
-    abortRef.current = null;
-    if (controller.signal.aborted) setState({ step: 'finished', message: t.download.cancelled, tone: 'info' });
-    else if (res.error) setState({ step: 'error', error: res.error });
-    else setState({ step: 'finished', message: t.download.finished(res.data.done, res.data.failed), tone: 'ok' });
-  };
-
-  const close = () => {
-    abortRef.current?.abort();
-    setState({ step: 'idle' });
-  };
-
-  const totalBytes = (photos: DownloadablePhoto[]) => photos.reduce((sum, p) => sum + (Number(p.size_bytes) || 0), 0);
-
+  const dialog = useDownloadDialog(zipName);
   return (
     <>
-      <Button variant={variant} onClick={() => void open()} loading={state.step === 'listing'}>
+      <Button variant={variant} className={className} onClick={() => void dialog.open(load)} loading={dialog.state.step === 'listing'}>
         <Download size={16} /> {label}
       </Button>
-
-      <Modal open={state.step !== 'idle' && state.step !== 'listing'} onClose={close} title={t.download.title}>
-        <div className="space-y-4">
-          {state.step === 'ready' && (
-            <>
-              <p className="text-lg font-semibold text-slate-900">
-                {t.download.summary(state.photos.length, formatBytes(totalBytes(state.photos)))}
-              </p>
-              <p className="text-sm text-slate-500">{canStreamToDisk() ? t.download.streamNote : t.download.memoryNote}</p>
-              <div className="flex gap-2">
-                <Button onClick={() => void start(state.photos)}>
-                  <Download size={16} /> {t.download.start}
-                </Button>
-                <Button variant="ghost" onClick={close}>
-                  {t.common.cancel}
-                </Button>
-              </div>
-            </>
-          )}
-
-          {state.step === 'downloading' && (
-            <>
-              <p className="text-sm font-medium text-slate-700">
-                {t.download.progress(state.progress.done + state.progress.failed, state.progress.total)}
-              </p>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full bg-teal-500 transition-all"
-                  style={{ width: `${((state.progress.done + state.progress.failed) / Math.max(1, state.progress.total)) * 100}%` }}
-                />
-              </div>
-              <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => abortRef.current?.abort()}>
-                {t.common.cancel}
-              </Button>
-            </>
-          )}
-
-          {state.step === 'finished' &&
-            (state.tone === 'ok' ? <SuccessBanner>{state.message}</SuccessBanner> : <p className="text-sm text-slate-600">{state.message}</p>)}
-          {state.step === 'error' && <ErrorBanner error={state.error} />}
-        </div>
-      </Modal>
+      <DownloadDialog dialog={dialog} />
     </>
   );
 }

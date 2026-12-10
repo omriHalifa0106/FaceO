@@ -90,8 +90,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         {footer}
       </aside>
 
-      {/* Mobile top bar + drawer */}
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+      {/* Mobile top bar + drawer (account actions); main navigation is the bottom bar. */}
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
         {logo}
         <button onClick={() => setMobileOpen((o) => !o)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={t.common.menu}>
           {mobileOpen ? <X size={22} /> : <Menu size={22} />}
@@ -106,9 +106,38 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main className="p-4 md:ms-64 md:p-8">
+      <main className="p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:ms-64 md:p-8">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+
+      {/* Phone bottom bar: primary navigation within reach of the thumb. */}
+      <nav
+        aria-label={t.common.menu}
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {NAV.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) =>
+              cn(
+                'flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+                isActive ? 'text-teal-700' : 'text-slate-500',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span className={cn('flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-teal-50')}>
+                  <item.icon size={21} />
+                </span>
+                {t.nav.short[item.key]}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 }

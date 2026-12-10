@@ -1,1 +1,9 @@
 @import "tailwindcss";
+/* iOS Safari zooms into any field with text under 16px when it gets focus. */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

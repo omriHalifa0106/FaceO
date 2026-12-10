@@ -184,3 +184,73 @@ export function downloadSinglePhoto(photo: DownloadablePhoto): Promise<Result<tr
     return true as const;
   }, 'Download failed');
 }
+
+// -----------------------------------------------------------------------------
+// "Save to phone" (Web Share with files)
+// -----------------------------------------------------------------------------
+// On iOS/Android the share sheet offers "Save N images" straight into the
+// photo gallery, which is what people want at an event (a ZIP lands in Files).
+// navigator.share() needs a fresh tap, so files are fetched first
+// (prepareShareFiles) and shared from a second tap (shareFiles).
+
+/** More than this many files at once tends to fail or exhaust memory on phones: use a ZIP. */
+export const MAX_SHARE_FILES = 30;
+
+/** Whether this device can share image files (mobile Safari/Chrome, some desktop browsers). */
+export function canSharePhotoFiles(): boolean {
+  if (typeof navigator === 'undefined' || !navigator.canShare) return false;
+  try {
+    return navigator.canShare({ files: [new File([new Uint8Array(1)], 'x.jpg', { type: 'image/jpeg' })] });
+  } catch {
+    return false;
+  }
+}
+
+/** Download the originals into memory as Files, ready for shareFiles(). Failed photos are skipped. */
+export function prepareShareFiles(
+  photos: DownloadablePhoto[],
+  opts: { onProgress?: (p: DownloadProgress) => void; signal?: AbortSignal } = {},
+): Promise<Result<File[]>> {
+  return attempt(async () => {
+    const progress: DownloadProgress = { done: 0, failed: 0, total: photos.length };
+    const report = () => opts.onProgress?.({ ...progress });
+    const files: Array<File | null> = new Array(photos.length).fill(null);
+    let next = 0;
+    report();
+    await Promise.all(
+      Array.from({ length: Math.min(PREFETCH, photos.length) }, async () => {
+        while (next < photos.length) {
+          const i = next++;
+          const photo = photos[i];
+          try {
+            const res = await fetchOriginal(photo, opts.signal);
+            const blob = await res.blob();
+            files[i] = new File([blob], fileNameFor({ ...photo, group: null }), {
+              type: blob.type.startsWith('image/') ? blob.type : photo.mime_type,
+              lastModified: new Date(photo.taken_at ?? photo.created_at).getTime(),
+            });
+            progress.done++;
+          } catch (err) {
+            if (opts.signal?.aborted) throw err;
+            progress.failed++;
+          }
+          report();
+        }
+      }),
+    );
+    const ready = files.filter((f): f is File => f !== null);
+    if (ready.length === 0) throw new Error('None of the photos could be downloaded (check the R2 bucket CORS policy)');
+    return ready;
+  }, 'Download failed');
+}
+
+/** Open the share sheet. Must run straight from a tap. Resolves false if the user dismissed it. */
+export async function shareFiles(files: File[]): Promise<boolean> {
+  try {
+    await navigator.share({ files });
+    return true;
+  } catch (err) {
+    if ((err as DOMException)?.name === 'AbortError') return false;
+    throw err;
+  }
+}
