@@ -198,6 +198,14 @@ export const en = {
     shareTitle: 'Join on FaceO',
     reset: 'Reset link',
     resetConfirm: 'Create a new link? The current link will stop working.',
+    modes: { link: 'Link', qr: 'QR code' },
+    qrHint: 'Guests scan it with their phone camera to join.',
+    qrAlt: 'QR code for joining this group',
+    qrFullScreen: 'Full screen',
+    qrSave: 'Save image',
+    qrSaved: 'The QR code was saved to your gallery.',
+    qrScanToJoin: (group: string) => `Scan to join ${group} and get your photos`,
+    noPublicUrl: "The site's public address isn't set yet (VITE_PUBLIC_APP_URL), so this link and QR code won't work for others.",
   },
 
   settings: {

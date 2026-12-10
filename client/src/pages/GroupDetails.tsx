@@ -1,7 +1,7 @@
 // src/pages/GroupDetails.tsx — one group/event: photos, people, members, invite, settings
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
+import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, QrCode, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
 import { Group, Photo } from '@/api/entities';
 import { processPendingPhotos, type BatchProgress } from '@/lib/guestResolution';
 import { useAsync } from '@/hooks/useAsync';
@@ -17,6 +17,9 @@ import DownloadPhotosButton from '@/components/DownloadPhotosButton';
 import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
 import PossibleMatches from '@/components/PossibleMatches';
+import InviteQr from '@/components/InviteQr';
+import { HAS_PUBLIC_APP_URL } from '@/lib/appUrl';
+import { isNativeApp } from '@/lib/native';
 import { useSelection } from '@/hooks/useSelection';
 import { collectAllPages } from '@/lib/download';
 import { GroupForm } from '@/pages/Groups';
@@ -105,7 +108,7 @@ export default function GroupDetails() {
       {tab === 'members' && (
         <MembersTab groupId={groupId} myRole={g.my_role} members={members.data ?? []} error={members.error} onChanged={() => { void members.reload(); void group.reload(); }} />
       )}
-      {tab === 'invite' && <InviteTab groupId={groupId} token={g.invite_token} isAdmin={isAdmin} onReset={() => void group.reload()} />}
+      {tab === 'invite' && <InviteTab groupId={groupId} groupName={g.name} token={g.invite_token} isAdmin={isAdmin} onReset={() => void group.reload()} />}
       {tab === 'settings' && isAdmin && <SettingsTab groupId={groupId} myRole={g.my_role} initial={g} onSaved={() => void group.reload()} />}
     </div>
   );
@@ -458,9 +461,22 @@ function MembersTab({
 }
 
 // =============================================================================
-function InviteTab({ groupId, token, isAdmin, onReset }: { groupId: UUID; token: string; isAdmin: boolean; onReset: () => void }) {
+function InviteTab({
+  groupId,
+  groupName,
+  token,
+  isAdmin,
+  onReset,
+}: {
+  groupId: UUID;
+  groupName: string;
+  token: string;
+  isAdmin: boolean;
+  onReset: () => void;
+}) {
   const url = Group.inviteUrl(token);
   const { t } = useI18n();
+  const [mode, setMode] = useState<'link' | 'qr'>('link');
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -487,23 +503,47 @@ function InviteTab({ groupId, token, isAdmin, onReset }: { groupId: UUID; token:
   return (
     <Card className="max-w-2xl space-y-4">
       <p className="text-sm text-slate-600">{t.invite.body}</p>
+      {/* Inside the app the page origin is https://localhost: links would lead nowhere. */}
+      {isNativeApp && !HAS_PUBLIC_APP_URL && <ErrorBanner error={t.invite.noPublicUrl} />}
       <ErrorBanner error={error} />
-      <div className="flex gap-2">
-        <input readOnly dir="ltr" value={url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
-        <Button onClick={() => void copy()}><Copy size={16} /> {copied ? t.invite.copied : t.invite.copy}</Button>
+      <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+        {(['link', 'qr'] as const).map((m) => (
+          <button
+            key={m}
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={cn(
+              'flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium transition',
+              mode === m ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-900',
+            )}
+          >
+            {m === 'link' ? <Link2 size={16} /> : <QrCode size={16} />} {t.invite.modes[m]}
+          </button>
+        ))}
       </div>
-      <div className="flex flex-wrap gap-2">
-        {'share' in navigator && (
-          <Button variant="secondary" onClick={() => void navigator.share({ title: t.invite.shareTitle, url }).catch(() => {})}>
-            <Share2 size={16} /> {t.invite.share}
-          </Button>
-        )}
-        {isAdmin && (
-          <Button variant="ghost" loading={busy} onClick={() => void reset()}>
-            <RefreshCw size={16} /> {t.invite.reset}
-          </Button>
-        )}
-      </div>
+      {mode === 'qr' ? (
+        <InviteQr url={url} groupName={groupName} />
+      ) : (
+        <>
+        <div className="flex gap-2">
+          <input readOnly dir="ltr" value={url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
+          <Button onClick={() => void copy()}><Copy size={16} /> {copied ? t.invite.copied : t.invite.copy}</Button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {'share' in navigator && (
+            <Button variant="secondary" onClick={() => void navigator.share({ title: t.invite.shareTitle, url }).catch(() => {})}>
+              <Share2 size={16} /> {t.invite.share}
+            </Button>
+          )}
+        </div>
+        </>
+      )}
+      {isAdmin && (
+        <Button variant="ghost" loading={busy} onClick={() => void reset()}>
+          <RefreshCw size={16} /> {t.invite.reset}
+        </Button>
+      )}
     </Card>
   );
 }

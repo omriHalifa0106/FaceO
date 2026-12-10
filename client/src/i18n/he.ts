@@ -198,6 +198,14 @@ export const he: Dict = {
     shareTitle: 'הצטרפות ל-FaceO',
     reset: 'איפוס קישור',
     resetConfirm: 'ליצור קישור חדש? הקישור הנוכחי יפסיק לעבוד.',
+    modes: { link: 'קישור', qr: 'קוד QR' },
+    qrHint: 'האורחים סורקים אותו עם מצלמת הטלפון כדי להצטרף.',
+    qrAlt: 'קוד QR להצטרפות לקבוצה',
+    qrFullScreen: 'מסך מלא',
+    qrSave: 'שמירת תמונה',
+    qrSaved: 'קוד ה-QR נשמר בגלריה.',
+    qrScanToJoin: (group) => `סרקו כדי להצטרף ל${group} ולקבל את התמונות שלכם`,
+    noPublicUrl: 'הכתובת הציבורית של האתר עוד לא הוגדרה (VITE_PUBLIC_APP_URL), ולכן הקישור וקוד ה-QR לא יעבדו אצל אחרים.',
   },
 
   settings: {

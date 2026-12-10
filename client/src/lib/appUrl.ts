@@ -5,6 +5,9 @@
 
 const configured = import.meta.env.VITE_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
 
+/** False when links fall back to this page's origin (fine on the web, useless inside the app). */
+export const HAS_PUBLIC_APP_URL = !!configured;
+
 /** Base URL for shareable links, without a trailing slash. */
 export const PUBLIC_APP_URL: string = configured || window.location.origin;
 

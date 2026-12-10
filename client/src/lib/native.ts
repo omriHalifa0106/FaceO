@@ -81,6 +81,15 @@ export function saveToGallery(
   }, 'Could not save to the gallery');
 }
 
+/** Save one generated image (data: URL, e.g. a QR code) to the gallery. */
+export function saveImageToGallery(dataUrl: string, fileName: string): Promise<Result<true>> {
+  return attempt(async () => {
+    const { Media } = await import('@capacitor-community/media');
+    await Media.savePhoto({ path: dataUrl, albumIdentifier: await ensureAlbum(), fileName });
+    return true as const;
+  }, 'Could not save to the gallery');
+}
+
 // -----------------------------------------------------------------------------
 // Back button
 // -----------------------------------------------------------------------------
