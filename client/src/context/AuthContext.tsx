@@ -1,4 +1,5 @@
 // src/context/AuthContext.tsx — session, user and (non-biometric) profile for the whole app.
+import { publicUrl } from '@/lib/appUrl';
 import {
   createContext,
   useCallback,
@@ -119,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
         options: {
           data: { full_name: fullName.trim(), phone: phone?.trim() || null },
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: publicUrl('/'),
         },
       });
       if (error) throw error;
@@ -141,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (email) =>
       attempt(async () => {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`,
+          redirectTo: publicUrl('/reset-password'),
         });
         if (error) throw error;
         return true as const;

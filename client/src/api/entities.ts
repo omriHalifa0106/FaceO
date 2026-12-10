@@ -5,6 +5,7 @@
 // are only read/written by src/lib/faceRecognition.ts and
 // src/lib/guestResolution.ts.
 
+import { publicUrl } from '@/lib/appUrl';
 import { supabase } from '@/lib/supabaseClient';
 import { attempt, type Result } from '@/lib/result';
 import type {
@@ -271,7 +272,7 @@ export const Group = {
   },
 
   inviteUrl(token: string): string {
-    return `${window.location.origin}/join/${token}`;
+    return publicUrl(`/join/${token}`);
   },
 
   /** People "folders": members and guests with photo counts. */
