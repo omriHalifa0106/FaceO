@@ -111,6 +111,21 @@ export interface PhotoHideRequest {
 }
 
 /** Normalised face box, all values 0..1 relative to the image. */
+/** A group's plan, its effective limits (null = unlimited) and current usage. */
+export interface PlanUsage {
+  plan_id: string;
+  plan_name: string;
+  max_photos: number | null;
+  max_members: number | null;
+  retention_days: number | null;
+  /** When a one-off pass ends (then free limits apply); null = no end. */
+  plan_expires_at: string | null;
+  photo_count: number;
+  member_count: number;
+  /** Photos are kept until this date (YYYY-MM-DD); null = forever. */
+  storage_until: string | null;
+}
+
 /** What's new in one of my groups since I last opened it (in-app notifications). */
 export interface GroupActivity {
   group_id: UUID;

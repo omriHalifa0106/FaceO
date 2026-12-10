@@ -208,6 +208,18 @@ export const en = {
     noPublicUrl: "The site's public address isn't set yet (VITE_PUBLIC_APP_URL), so this link and QR code won't work for others.",
   },
 
+  plan: {
+    loading: 'Plan',
+    title: (name: string) => `Plan: ${name}`,
+    free: 'Free',
+    photos: 'Photos',
+    members: 'Members',
+    usedOf: (used: number, max: number) => `${used} of ${max}`,
+    unlimited: (used: number) => `${used} · no limit`,
+    passEnds: (date: string) => `Event pass valid until ${date}; free limits apply after that.`,
+    keptUntil: (date: string) => `Photos are kept until ${date}.`,
+    keptForever: 'Photos are kept with no time limit.',
+  },
   settings: {
     saveChanges: 'Save changes',
     dangerZone: 'Danger zone',

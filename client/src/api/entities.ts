@@ -23,6 +23,7 @@ import type {
   PhotoFilter,
   PhotoHideRequest,
   PhotoInsert,
+  PlanUsage,
   PossibleMatch,
   Profile,
   ProfileUpdate,
@@ -278,6 +279,15 @@ export const Group = {
   },
 
   /** People "folders": members and guests with photo counts. */
+  /** Plan, limits and usage (any member may read it). */
+  planUsage(groupId: UUID): Promise<Result<PlanUsage>> {
+    return attempt(async () => {
+      const { data, error } = await supabase.rpc('group_plan_usage', { p_group_id: groupId }).single();
+      if (error) throw error;
+      return data as PlanUsage;
+    }, 'Could not load the plan');
+  },
+
   people(groupId: UUID): Promise<Result<GroupPerson[]>> {
     return attempt(async () => {
       const { data, error } = await supabase.rpc('get_group_people', { p_group_id: groupId });

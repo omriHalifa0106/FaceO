@@ -7,7 +7,7 @@
 
 import { supabase } from '@/lib/supabaseClient';
 import { attempt, toAppError, type AppError, type Result } from '@/lib/result';
-import { Photo as PhotoApi, User as UserApi, functionError } from '@/api/entities';
+import { Group as GroupApi, Photo as PhotoApi, User as UserApi, functionError } from '@/api/entities';
 import type { Photo, Profile, UUID } from '@/types';
 
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -135,11 +135,21 @@ export async function uploadPhotos(groupId: UUID, files: File[], opts: UploadOpt
   };
 
   // Client-side validation first (the edge function re-validates).
-  const valid: UploadProgress[] = [];
+  let valid: UploadProgress[] = [];
   for (const s of states) {
     const problem = validateImage(s.file);
     if (problem) failItem(s, problem);
     else valid.push(s);
+  }
+
+  // Plan photo cap: refuse the overflow before sending any bytes to R2, so a
+  // full group doesn't leave orphaned files in storage. The database enforces
+  // the cap regardless (photos_enforce_limit); this is only to fail early.
+  const usage = await GroupApi.planUsage(groupId);
+  if (usage.data?.max_photos != null) {
+    const room = Math.max(0, usage.data.max_photos - usage.data.photo_count);
+    valid.slice(room).forEach((s) => failItem(s, 'This group has reached its photo limit'));
+    valid = valid.slice(0, room);
   }
 
   const processing: Promise<void>[] = [];

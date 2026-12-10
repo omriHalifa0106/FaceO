@@ -18,6 +18,7 @@ import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
 import PossibleMatches from '@/components/PossibleMatches';
 import InviteQr from '@/components/InviteQr';
+import PlanCard from '@/components/PlanCard';
 import { HAS_PUBLIC_APP_URL } from '@/lib/appUrl';
 import { isNativeApp } from '@/lib/native';
 import { useSelection } from '@/hooks/useSelection';
@@ -593,6 +594,7 @@ function SettingsTab({
 
   return (
     <div className="max-w-xl space-y-6">
+      <PlanCard groupId={groupId} />
       <Card>
         {saved && <div className="mb-4"><SuccessBanner>{t.common.saved}</SuccessBanner></div>}
         <GroupForm
