@@ -1,6 +1,6 @@
 // src/pages/GroupDetails.tsx — one group/event: photos, people, members, invite, settings
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
 import { Group, Photo } from '@/api/entities';
 import { processPendingPhotos, type BatchProgress } from '@/lib/guestResolution';
@@ -40,6 +40,8 @@ const ADMIN_FILTERS: PhotoFilter[] = ['removal_requests'];
 
 export default function GroupDetails() {
   const { groupId = '' } = useParams();
+  // Set by the join page after a quick selfie: how many photos were linked.
+  const linkedPhotos = (useLocation().state as { linkedPhotos?: number } | null)?.linkedPhotos;
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as TabId) || 'photos';
   const { group, members, guests, viewerContext, isAdmin } = useGroupData(groupId);
@@ -80,6 +82,7 @@ export default function GroupDetails() {
         }
         actions={isAdmin && <Button variant="secondary" onClick={() => setParams({ tab: 'settings' })}>{t.groups.settings}</Button>}
       />
+      {linkedPhotos !== undefined && <div className="mb-5"><SuccessBanner>{t.face.saved(linkedPhotos)}</SuccessBanner></div>}
       {g.description && <p className="-mt-3 mb-5 max-w-3xl whitespace-pre-line text-sm text-slate-600">{g.description}</p>}
 
       <div className="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200">

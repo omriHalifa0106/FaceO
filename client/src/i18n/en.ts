@@ -86,7 +86,10 @@ export const en = {
     subtitle: "You've been invited to share photos.",
     join: 'Join',
     tipEnrolled: 'Photos you already appear in will be linked to you when you join.',
-    tipNotEnrolled: 'Tip: after joining, add a selfie in your profile so FaceO can find the photos you are in.',
+    tipNotEnrolled: "After joining you can take a quick selfie so FaceO finds the photos you're in.",
+    selfieTitle: (name: string) => `Find your photos${name ? ` in ${name}` : ''}`,
+    selfieSubtitle: "One selfie and FaceO finds the photos you're in, now and as new ones are uploaded.",
+    skip: 'Skip for now',
   },
 
   home: {
@@ -239,6 +242,13 @@ export const en = {
         : 'Thanks! FaceO will use this face to recognise you in future photos.',
   },
 
+  quickSelfie: {
+    hint: 'Only you in the frame, facing the camera, in good light.',
+    take: 'Take a selfie',
+    retry: 'Try another selfie',
+    choose: 'Choose a photo of me',
+    working: 'Finding your face…',
+  },
   possible: {
     title: 'Looking for more photos of you?',
     body: 'Show faces that look a bit like you (poor light, side view, sunglasses). Confirming one also teaches FaceO your face.',
