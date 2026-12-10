@@ -8,6 +8,7 @@ import { useAsync } from '@/hooks/useAsync';
 import PhotoGrid from '@/components/PhotoGrid';
 import { EmptyState, ErrorBanner, PageHeader, Spinner } from '@/components/ui';
 import { r2PublicUrl } from '@/lib/supabaseClient';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import { useI18n } from '@/i18n/I18nProvider';
 
 export default function Home() {
@@ -16,6 +17,7 @@ export default function Home() {
   const recent = useAsync(() => Photo.listRecent(12), []);
   const mine = useAsync(() => Photo.listMine({ limit: 1 }), []);
   const [preview, setPreview] = useState<string | null>(null);
+  useBackHandler(!!preview, () => setPreview(null));
 
   const actions = [
     { to: '/groups?create=1', label: t.home.newEvent, icon: Plus, primary: true },

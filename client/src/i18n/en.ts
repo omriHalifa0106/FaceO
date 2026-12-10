@@ -346,6 +346,11 @@ export const en = {
       `Downloaded ${plural(done, 'photo', 'photos')}${failed ? ` (${failed} could not be downloaded)` : ''}.`,
     cancelled: 'Download cancelled.',
     saveToPhone: 'Save to phone',
+    saveToGallery: 'Save to gallery',
+    galleryNote: 'The photos are saved in full quality to a "FaceO" album in your gallery.',
+    saving: (done: number, total: number) => `Saving ${done}/${total}…`,
+    savedToGallery: (done: number, failed: number) =>
+      `Saved ${plural(done, 'photo', 'photos')} to your gallery${failed ? ` (${failed} could not be saved)` : ''}.`,
     shareNote: 'Save to phone puts the photos straight into your gallery. The ZIP is a single file.',
     tooManyToShare: (max: number) => `To save straight to your gallery, select up to ${max} photos at a time. Larger sets download as a ZIP.`,
     preparing: (done: number, total: number) => `Preparing ${done}/${total}…`,

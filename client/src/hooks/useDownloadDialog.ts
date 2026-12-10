@@ -1,6 +1,7 @@
 // src/hooks/useDownloadDialog.ts — state machine behind <DownloadDialog>.
 import { useRef, useState } from 'react';
 import { chooseSaveTarget, prepareShareFiles, shareFiles, writePhotosZip, type DownloadablePhoto, type DownloadProgress } from '@/lib/download';
+import { saveToGallery } from '@/lib/native';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { AppError, Result } from '@/lib/result';
 
@@ -8,7 +9,7 @@ export type DownloadDialogState =
   | { step: 'idle' }
   | { step: 'listing' }
   | { step: 'ready'; photos: DownloadablePhoto[] }
-  | { step: 'downloading'; photos: DownloadablePhoto[]; progress: DownloadProgress; mode: 'zip' | 'share' }
+  | { step: 'downloading'; photos: DownloadablePhoto[]; progress: DownloadProgress; mode: 'zip' | 'share' | 'gallery' }
   | { step: 'share-ready'; files: File[]; failed: number }
   | { step: 'finished'; message: string; tone: 'ok' | 'info' }
   | { step: 'error'; error: AppError };
@@ -74,10 +75,25 @@ export function useDownloadDialog(zipName: string) {
     }
   };
 
+  /** Native app: straight into the phone's gallery, any number of photos. */
+  const startGallery = async (photos: DownloadablePhoto[]) => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setState({ step: 'downloading', photos, progress: { done: 0, failed: 0, total: photos.length }, mode: 'gallery' });
+    const res = await saveToGallery(photos, {
+      signal: controller.signal,
+      onProgress: (progress) => setState((s) => (s.step === 'downloading' ? { ...s, progress } : s)),
+    });
+    abortRef.current = null;
+    if (controller.signal.aborted) setState({ step: 'finished', message: t.download.cancelled, tone: 'info' });
+    else if (res.error) setState({ step: 'error', error: res.error });
+    else setState({ step: 'finished', message: t.download.savedToGallery(res.data.done, res.data.failed), tone: 'ok' });
+  };
+
   const close = () => {
     abortRef.current?.abort();
     setState({ step: 'idle' });
   };
 
-  return { state, open, startZip, prepareShare, share, close, abort: () => abortRef.current?.abort() };
+  return { state, open, startZip, startGallery, prepareShare, share, close, abort: () => abortRef.current?.abort() };
 }

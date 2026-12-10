@@ -4,6 +4,7 @@ import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type Re
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { r2PublicUrl } from '@/lib/supabaseClient';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import type { AppError } from '@/lib/result';
 import { currentLocale, useI18n } from '@/i18n/I18nProvider';
 
@@ -155,6 +156,7 @@ export function Modal({
   fullScreenMobile?: boolean;
 }) {
   const { t } = useI18n();
+  useBackHandler(open, onClose);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

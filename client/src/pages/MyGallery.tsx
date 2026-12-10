@@ -15,6 +15,7 @@ import { collectAllPages } from '@/lib/download';
 import { Button, EmptyState, ErrorBanner, PageHeader, Spinner, SuccessBanner } from '@/components/ui';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import type { AppError } from '@/lib/result';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const PAGE_SIZE = 60;
@@ -25,6 +26,7 @@ export default function MyGallery() {
   const list = usePaged<PhotoWithGroup>((page) => Photo.listMine(page), [], PAGE_SIZE);
   const photos = list.items;
   const [preview, setPreview] = useState<string | null>(null);
+  useBackHandler(!!preview, () => setPreview(null));
   const selection = useSelection<PhotoWithGroup>();
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState<string | null>(null);

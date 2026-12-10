@@ -4,6 +4,7 @@ import { CheckCheck, Download, X } from 'lucide-react';
 import { DownloadDialog } from '@/components/DownloadPhotosButton';
 import { useDownloadDialog } from '@/hooks/useDownloadDialog';
 import type { Selection } from '@/hooks/useSelection';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import type { DownloadablePhoto } from '@/lib/download';
 import { useI18n } from '@/i18n/I18nProvider';
 import { cn } from '@/components/ui';
@@ -20,6 +21,7 @@ export default function SelectionBar<T extends DownloadablePhoto>({
 }) {
   const { t } = useI18n();
   const dialog = useDownloadDialog(zipName);
+  useBackHandler(selection.selecting, selection.clear);
   if (!selection.selecting) return null;
   const allSelected = visible.length > 0 && visible.every((p) => selection.selected.has(p.id));
 

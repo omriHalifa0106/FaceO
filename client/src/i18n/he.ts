@@ -345,6 +345,11 @@ export const he: Dict = {
       `הורדו ${count(done, 'תמונה אחת', 'תמונות')}${failed ? ` (${failed} לא הצליחו לרדת)` : ''}.`,
     cancelled: 'ההורדה בוטלה.',
     saveToPhone: 'שמירה לטלפון',
+    saveToGallery: 'שמירה לגלריה',
+    galleryNote: 'התמונות נשמרות באיכות מלאה לאלבום "FaceO" בגלריה.',
+    saving: (done, total) => `שומר ${done}/${total}…`,
+    savedToGallery: (done, failed) =>
+      `${count(done, 'תמונה אחת נשמרה', 'תמונות נשמרו')} לגלריה${failed ? ` (${failed} לא נשמרו)` : ''}.`,
     shareNote: '"שמירה לטלפון" מכניסה את התמונות ישר לגלריה. ZIP הוא קובץ אחד.',
     tooManyToShare: (max) => `כדי לשמור ישר לגלריה, בחר/י עד ${max} תמונות בכל פעם. כמות גדולה יותר יורדת כ-ZIP.`,
     preparing: (done, total) => `מכין ${done}/${total}…`,

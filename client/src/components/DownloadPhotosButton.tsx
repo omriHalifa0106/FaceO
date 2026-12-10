@@ -5,6 +5,7 @@
 import { Download, Smartphone } from 'lucide-react';
 import { MAX_SHARE_FILES, canSharePhotoFiles, canStreamToDisk, formatBytes, type DownloadablePhoto } from '@/lib/download';
 import { useDownloadDialog } from '@/hooks/useDownloadDialog';
+import { isNativeApp } from '@/lib/native';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button, ErrorBanner, Modal, SuccessBanner } from '@/components/ui';
 import type { Result } from '@/lib/result';
@@ -23,13 +24,25 @@ export function DownloadDialog({ dialog }: { dialog: ReturnType<typeof useDownlo
             <p className="text-lg font-semibold text-slate-900">
               {t.download.summary(state.photos.length, formatBytes(totalBytes(state.photos)))}
             </p>
-            {shareable && state.photos.length <= MAX_SHARE_FILES ? (
+            {isNativeApp ? (
+              <p className="text-sm text-slate-500">{t.download.galleryNote}</p>
+            ) : shareable && state.photos.length <= MAX_SHARE_FILES ? (
               <p className="text-sm text-slate-500">{t.download.shareNote}</p>
             ) : shareable ? (
               <p className="text-sm text-slate-500">{t.download.tooManyToShare(MAX_SHARE_FILES)}</p>
             ) : (
               <p className="text-sm text-slate-500">{canStreamToDisk() ? t.download.streamNote : t.download.memoryNote}</p>
             )}
+            {isNativeApp ? (
+              <div className="flex flex-col gap-2">
+                <Button className="py-3" onClick={() => void dialog.startGallery(state.photos)}>
+                  <Smartphone size={16} /> {t.download.saveToGallery}
+                </Button>
+                <Button variant="ghost" onClick={dialog.close}>
+                  {t.common.cancel}
+                </Button>
+              </div>
+            ) : (
             <div className="flex flex-col gap-2 sm:flex-row">
               {shareable && state.photos.length <= MAX_SHARE_FILES && (
                 <Button className="py-3" onClick={() => void dialog.prepareShare(state.photos)}>
@@ -47,13 +60,14 @@ export function DownloadDialog({ dialog }: { dialog: ReturnType<typeof useDownlo
                 {t.common.cancel}
               </Button>
             </div>
+            )}
           </>
         )}
 
         {state.step === 'downloading' && (
           <>
             <p className="text-sm font-medium text-slate-700">
-              {(state.mode === 'share' ? t.download.preparing : t.download.progress)(
+              {(state.mode === 'share' ? t.download.preparing : state.mode === 'gallery' ? t.download.saving : t.download.progress)(
                 state.progress.done + state.progress.failed,
                 state.progress.total,
               )}

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, RefreshCw, T
 import { Tag as TagApi, Photo as PhotoApi, PhotoHide } from '@/api/entities';
 import { processPhoto } from '@/lib/guestResolution';
 import { downloadSinglePhoto } from '@/lib/download';
+import { isNativeApp, saveToGallery } from '@/lib/native';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import { usePhotoDetails } from '@/hooks/usePhotoDetails';
 import { Badge, Button, ErrorBanner, Modal, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
@@ -323,7 +324,23 @@ export default function PhotoViewer<P extends Photo>({
             <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:border-teal-400">
               <ExternalLink size={15} /> {tr.viewer.original}
             </a>
-            <Button variant="secondary" loading={busy === 'download'} onClick={() => void run('download', () => downloadSinglePhoto(photo), 'none')}>
+            <Button
+              variant="secondary"
+              loading={busy === 'download'}
+              onClick={() =>
+                void run(
+                  'download',
+                  isNativeApp
+                    ? async () => {
+                        const res = await saveToGallery([photo]);
+                        if (!res.error) setNotice(tr.download.savedToGallery(1, 0));
+                        return res;
+                      }
+                    : () => downloadSinglePhoto(photo),
+                  'none',
+                )
+              }
+            >
               <Download size={15} /> {tr.download.single}
             </Button>
             <Button variant="secondary" onClick={() => void onRescan()} loading={busy === 'rescan'} title={tr.viewer.rescanTitle}>

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Home, Images, LogOut, Menu, ScanFace, Upload, User as UserIcon, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import { Avatar, cn } from '@/components/ui';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -19,6 +20,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  useBackHandler(mobileOpen, () => setMobileOpen(false));
   const name = profile?.full_name || user?.email || '';
 
   const handleSignOut = async () => {
