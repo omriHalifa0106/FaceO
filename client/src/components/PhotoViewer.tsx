@@ -1,6 +1,6 @@
 // src/components/PhotoViewer.tsx — full photo with face boxes and tag management
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
-import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, RefreshCw, Trash2, Undo2, UserMinus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, RefreshCw, Trash2, Undo2, UserMinus, UserX } from 'lucide-react';
 import { Tag as TagApi, Photo as PhotoApi, PhotoHide } from '@/api/entities';
 import { processPhoto } from '@/lib/guestResolution';
 import { downloadSinglePhoto } from '@/lib/download';
@@ -141,6 +141,17 @@ export default function PhotoViewer<P extends Photo>({
   };
 
   const myRequest = requestList.find((r) => r.user_id === context.myUserId) ?? null;
+  // "Not me" only makes sense where the matcher actually put me.
+  const myTag = tagList.find((t) => t.user_id === context.myUserId) ?? null;
+
+  const onNotMe = (tag: TagWithPerson) => {
+    if (!window.confirm(tr.viewer.notMeConfirm)) return;
+    void run(tag.id, async () => {
+      const res = await TagApi.rejectMine(tag.id);
+      if (!res.error) setNotice(tr.viewer.notMeDone);
+      return res;
+    });
+  };
   const otherRequests = requestList.filter((r) => r.user_id !== context.myUserId);
 
   const onHideMe = () => {
@@ -306,10 +317,28 @@ export default function PhotoViewer<P extends Photo>({
                 <Undo2 size={15} className="rtl:-scale-x-100" /> {tr.viewer.undo}
               </Button>
             </div>
+          ) : myTag ? (
+            <div className="space-y-2 rounded-xl border border-teal-100 bg-teal-50/60 p-3">
+              <p className="text-sm text-teal-900">{tr.viewer.youAreTagged}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" className="flex-1" loading={busy === myTag.id} onClick={() => onNotMe(myTag)}>
+                  <UserX size={15} /> {tr.viewer.notMe}
+                </Button>
+                <Button variant="secondary" className="flex-1" loading={busy === 'hide'} onClick={onHideMe}>
+                  <EyeOff size={15} /> {tr.viewer.hideMe}
+                </Button>
+              </div>
+            </div>
           ) : (
-            <Button variant="secondary" className="w-full" loading={busy === 'hide'} onClick={onHideMe}>
-              <EyeOff size={15} /> {tr.viewer.hideMe}
-            </Button>
+            // Not recognised here: keep "hide me" available, but quiet.
+            <button
+              type="button"
+              onClick={onHideMe}
+              disabled={busy === 'hide'}
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"
+            >
+              <EyeOff size={13} /> {tr.viewer.hideMeUnrecognised}
+            </button>
           )}
           {canDeletePhoto && otherRequests.length > 0 && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">

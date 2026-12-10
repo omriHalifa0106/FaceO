@@ -219,6 +219,11 @@ export const en = {
     youAskedRemoval: 'You asked to be removed from this photo.',
     undo: 'Undo',
     hideMe: 'Hide me from this photo',
+    youAreTagged: 'You were recognised in this photo.',
+    notMe: "That's not me",
+    notMeConfirm: "Remove your tag from this face? You won't be matched to it again, even if the photo is scanned again.",
+    notMeDone: "Got it: that face won't be matched to you again.",
+    hideMeUnrecognised: "You're in this photo but weren't recognised? Hide me",
     hideMeConfirm:
       'Remove yourself from this photo?\n\nYour tag is deleted, you will not be re-tagged in it, and the uploader and group admins are asked to remove the photo.',
     removalRequested: 'Removal requested',

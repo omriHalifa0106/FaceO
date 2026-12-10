@@ -527,6 +527,18 @@ export const Tag = {
     }, 'Could not create a new guest');
   },
 
+  /**
+   * "This isn't me": release a face tagged as the current user and make sure
+   * they are never matched to that face again (also across re-scans).
+   */
+  rejectMine(tagId: UUID): Promise<Result<true>> {
+    return attempt(async () => {
+      const { error } = await supabase.rpc('reject_my_tag', { p_tag_id: tagId });
+      if (error) throw error;
+      return true as const;
+    }, 'Could not update the tag');
+  },
+
   /** Remove a face tag (tagged person, uploader or admin). */
   remove(tagId: UUID): Promise<Result<true>> {
     return attempt(async () => {
