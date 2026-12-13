@@ -51,6 +51,18 @@ def run_queue() -> dict:
     return {"processed": len(results), "failed": sum(not r.ok for r in results)}
 
 
+@app.function(cpu=4.0, memory=3072, timeout=86400, max_containers=2)
+def reembed_all() -> dict:
+    """Phase 1 of re-embedding, run by hand: `modal run modal_app.py::reembed_all`."""
+    import logging
+
+    from faceo_worker.reembed import Reembedder
+
+    logging.basicConfig(level=logging.INFO)
+    results = Reembedder(_get_worker()).run()
+    return {"photos": len(results), "failed": [r.photo_id for r in results if not r.ok]}
+
+
 # /process only spawns run_queue; /enroll and /manual-face run the models here
 # (a few seconds' cold start after idle: models load on the first user request).
 @app.function(cpu=2.0, memory=2048, max_containers=2, scaledown_window=120)

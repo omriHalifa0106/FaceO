@@ -118,3 +118,43 @@ def test_enrollment_rejects_group_photos(pipeline):
             assert err.value.code == "several_faces" and err.value.index == 0
             return
     pytest.skip("no group photo")
+
+
+# --- re-embedding on a real photo -----------------------------------------------
+@pytest.fixture(scope="module")
+def group_photo(pipeline):
+    for path in sorted(Path(FOLDER).iterdir()):
+        if path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+            data = path.read_bytes()
+            res = pipeline.analyze(data, thumbnail=False)
+            if len(res.faces) >= 3:
+                return data, res
+    pytest.skip("no photo with 3+ faces in FACEO_TEST_IMAGES")
+
+
+def test_reembed_plan_on_real_photo(pipeline, group_photo):
+    """Old tags = the faces with browser-style (bigger, shifted) boxes, minus one face,
+    plus a false positive on the background and a protected box on the background."""
+    from faceo_worker.jobs import Worker
+    from faceo_worker.reembed import Reembedder
+    from tests.test_jobs import SETTINGS, FakeStorage
+
+    data, res = group_photo
+    faces = res.faces
+    tags = [{"id": f"t{i}", "box": _jitter(f.box, dx=0.1, grow=1.5), "protected": False} for i, f in enumerate(faces[1:])]
+    tags.append({"id": "bogus", "box": {"x": 0.0, "y": 0.9, "w": 0.08, "h": 0.08}, "protected": False})
+    tags.append({"id": "named", "box": {"x": 0.9, "y": 0.9, "w": 0.08, "h": 0.08}, "protected": True})
+    from dataclasses import replace
+
+    worker = Worker(replace(SETTINGS, dry_run=True), FakeStorage(), None, pipeline)
+    params, out, _, _ = Reembedder(worker).plan({"id": "p", "storage_key": "k", "thumb_key": "t", "tags": tags}, data)
+    print(f"\nreembed plan: matched={out.matched} recovered={out.recovered} kept_box={out.kept_box} deleted={out.deleted} extras={out.extras}")
+    assert out.matched == len(faces) - 1
+    assert out.extras == 1  # the face without a tag
+    assert params["p_delete"] == ["bogus"]
+    assert {t["id"] for t in params["p_tags"]} == {f"t{i}" for i in range(len(faces) - 1)} | {"named"}
+    # matched tags carry the same embedding as a fresh detection of that face
+    for t in params["p_tags"]:
+        if t["id"].startswith("t"):
+            i = int(t["id"][1:]) + 1
+            assert cosine_distance(np.array(faces[i].embedding, np.float32), np.array(t["embedding"], np.float32)) < 0.05
