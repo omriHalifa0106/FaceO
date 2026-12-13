@@ -28,6 +28,8 @@ class Settings:
     supabase_url: str | None
     # service_role key (legacy JWT) or the newer sb_secret_ key: never ship to a client
     service_key: str | None
+    # Public anon / publishable key: user-context calls (their JWT + RLS)
+    anon_key: str | None
     r2_account_id: str | None
     r2_access_key_id: str | None
     r2_secret_access_key: str | None
@@ -38,6 +40,8 @@ class Settings:
     webhook_secret: str | None
     # Analyse only: no claims, no uploads, no database writes
     dry_run: bool
+    # Browser origins allowed to call /enroll and /manual-face
+    allowed_origins: tuple[str, ...] = ()
     batch_size: int = 4
     lease_seconds: int = 300
     # Stop a queue run after this many photos so one container can't run forever
@@ -50,6 +54,7 @@ class Settings:
         return cls(
             supabase_url=(env("SUPABASE_URL") or "").rstrip("/") or None,
             service_key=env("SUPABASE_SERVICE_KEY") or None,
+            anon_key=env("SUPABASE_ANON_KEY") or None,
             r2_account_id=env("R2_ACCOUNT_ID") or None,
             r2_access_key_id=env("R2_ACCESS_KEY_ID") or None,
             r2_secret_access_key=env("R2_SECRET_ACCESS_KEY") or None,
@@ -57,6 +62,7 @@ class Settings:
             r2_public_url=(env("R2_PUBLIC_URL") or "").rstrip("/") or None,
             webhook_secret=env("WORKER_WEBHOOK_SECRET") or None,
             dry_run=_flag("FACEO_DRY_RUN"),
+            allowed_origins=tuple(o.strip().rstrip("/") for o in (env("ALLOWED_ORIGINS") or "").split(",") if o.strip()),
             batch_size=int(env("FACEO_BATCH_SIZE") or 4),
             lease_seconds=int(env("FACEO_LEASE_SECONDS") or 300),
             max_photos_per_run=int(env("FACEO_MAX_PHOTOS_PER_RUN") or 500),

@@ -7,7 +7,7 @@ from faceo_worker.jobs import Worker
 from faceo_worker.pipeline import Analysis
 
 SETTINGS = Settings(
-    supabase_url="https://x.supabase.co", service_key="k", r2_account_id=None, r2_access_key_id=None,
+    supabase_url="https://x.supabase.co", service_key="k", anon_key="a", r2_account_id=None, r2_access_key_id=None,
     r2_secret_access_key=None, r2_bucket=None, r2_public_url=None, webhook_secret="s", dry_run=False,
     batch_size=2, max_photos_per_run=10,
 )

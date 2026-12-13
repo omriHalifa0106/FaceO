@@ -3,8 +3,8 @@
     modal deploy modal_app.py          # from the worker/ directory
 
 Secret "faceo-worker" must hold: SUPABASE_URL, SUPABASE_SERVICE_KEY,
-R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET,
-WORKER_WEBHOOK_SECRET.
+SUPABASE_ANON_KEY, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
+R2_BUCKET, WORKER_WEBHOOK_SECRET, ALLOWED_ORIGINS (the web app's origin).
 
 Nothing here runs on a schedule: the database wakes the worker (pg_net on new
 photos, pg_cron sweep only when photos are stuck), so idle time costs nothing.
@@ -51,11 +51,14 @@ def run_queue() -> dict:
     return {"processed": len(results), "failed": sum(not r.ok for r in results)}
 
 
-@app.function(cpu=0.25, memory=512, max_containers=1)
-@modal.concurrent(max_inputs=50)
+# /process only spawns run_queue; /enroll and /manual-face run the models here
+# (a few seconds' cold start after idle: models load on the first user request).
+@app.function(cpu=2.0, memory=2048, max_containers=2, scaledown_window=120)
+@modal.concurrent(max_inputs=8)
 @modal.asgi_app()
 def web():
-    from faceo_worker.api import create_app
+    from faceo_worker.api import create_app, services_from_settings
     from faceo_worker.config import Settings
 
-    return create_app(Settings.from_env(), trigger=lambda: run_queue.spawn())
+    settings = Settings.from_env()
+    return create_app(settings, trigger=lambda: run_queue.spawn(), services=lambda: services_from_settings(settings))

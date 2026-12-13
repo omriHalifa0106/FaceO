@@ -25,6 +25,11 @@ NMS_THRESHOLD = 0.3
 # Faces smaller than this (px, in the analysed image) give unreliable embeddings.
 MIN_FACE_SIDE = 24
 MAX_FACES = 100
+# Hand-marked region: looser score (a person says there is a face here), the
+# face scaled to about this size for YuNet, and context around the box.
+REGION_MIN_SCORE = 0.5
+REGION_FACE_PX = 160
+REGION_PADDING = 0.6
 # Orientation check: a quick pass at this size in all 4 rotations.
 ORIENT_SIDE = 640
 # Another rotation must beat the upright one by this much (sum of face scores).
@@ -144,11 +149,56 @@ class Detector:
         h, w = bgr.shape[:2]
         faces, n = self._scan(cv2.rotate(bgr, ROTATIONS[rotation]))
         for f in faces:
-            corners = np.array([[f.box[0], f.box[1]], [f.box[0] + f.box[2], f.box[1] + f.box[3]]], np.float32)
-            c = _unrotate_points(corners, rotation, w, h)
-            x0, y0 = c.min(axis=0)
-            x1, y1 = c.max(axis=0)
-            f.box = np.array([x0, y0, x1 - x0, y1 - y0], np.float32)
-            f.landmarks = _unrotate_points(f.landmarks, rotation, w, h).astype(np.float32)
-            f.rotation = rotation
+            _unrotate_face(f, rotation, w, h)
         return DetectResult(faces, rotation, passes + n)
+
+    def detect_in_region(self, bgr: np.ndarray, box: np.ndarray, min_score: float = REGION_MIN_SCORE) -> Face | None:
+        """Find the face a person boxed by hand (box: x, y, w, h in pixels of `bgr`).
+
+        The region around the box is cut out and scaled so the face is about
+        REGION_FACE_PX for YuNet, then tried in all 4 rotations (a hand-marked
+        face is often one the full-photo scan missed: tilted, small, sideways).
+        Returns the most confident face whose centre lies inside the box, in
+        `bgr` pixel coordinates, or None.
+        """
+        x, y, bw, bh = (float(v) for v in box)
+        h, w = bgr.shape[:2]
+        pad = max(bw, bh) * REGION_PADDING
+        x0, y0 = max(0, int(x - pad)), max(0, int(y - pad))
+        x1, y1 = min(w, int(np.ceil(x + bw + pad))), min(h, int(np.ceil(y + bh + pad)))
+        if x1 - x0 < 4 or y1 - y0 < 4:
+            return None
+        scale = float(np.clip(REGION_FACE_PX / max(bw, bh, 1.0), 0.25, 8.0))
+        crop = cv2.resize(bgr[y0:y1, x0:x1], None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA)
+        ch, cw = crop.shape[:2]
+
+        for rotation in (0, *ROTATIONS):
+            img = crop if rotation == 0 else cv2.rotate(crop, ROTATIONS[rotation])
+            best: Face | None = None
+            for row in self._run(img):
+                if row[14] < min_score:
+                    continue
+                f = Face(box=row[0:4].astype(np.float32), landmarks=row[4:14].reshape(5, 2).astype(np.float32), score=float(row[14]))
+                _unrotate_face(f, rotation, cw, ch)
+                # crop pixels -> image pixels
+                f.box = np.array([f.box[0] / scale + x0, f.box[1] / scale + y0, f.box[2] / scale, f.box[3] / scale], np.float32)
+                f.landmarks = (f.landmarks / scale + np.array([x0, y0], np.float32)).astype(np.float32)
+                cx, cy = f.box[0] + f.box[2] / 2, f.box[1] + f.box[3] / 2
+                if x <= cx <= x + bw and y <= cy <= y + bh and (best is None or f.score > best.score):
+                    best = f
+            if best is not None:
+                return best
+        return None
+
+
+def _unrotate_face(f: Face, rotation: int, width: int, height: int) -> None:
+    """Map a face found in a copy rotated by `rotation` back to the original (width x height)."""
+    if rotation == 0:
+        return
+    corners = np.array([[f.box[0], f.box[1]], [f.box[0] + f.box[2], f.box[1] + f.box[3]]], np.float32)
+    c = _unrotate_points(corners, rotation, width, height)
+    x0, y0 = c.min(axis=0)
+    x1, y1 = c.max(axis=0)
+    f.box = np.array([x0, y0, x1 - x0, y1 - y0], np.float32)
+    f.landmarks = _unrotate_points(f.landmarks, rotation, width, height).astype(np.float32)
+    f.rotation = rotation
