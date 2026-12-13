@@ -85,6 +85,8 @@ export interface Photo {
   face_count: number;
   has_faces: boolean;
   processed_at: string | null;
+  /** Original file of an imported photo, e.g. 'drive:<fileId>'; null for device uploads. */
+  source_ref?: string | null;
   created_at: string;
 }
 

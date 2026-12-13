@@ -74,6 +74,7 @@ and the [Supabase CLI](https://supabase.com/docs/guides/cli).
    * `20261210010000_possible_matches.sql` — "Maybe you?": review near-miss faces (confirm teaches the matcher, dismiss hides them)
    * `20261210020000_group_activity.sql` — in-app "new photos" counters per group
    * `20261210030000_plans.sql` — plans with optional photo/member caps (free = unlimited), enforced in the DB
+   * `20261213000000_photo_source_ref.sql` — `photos.source_ref` (e.g. `drive:<fileId>`), unique per group, so a Drive link imported twice adds no duplicates
    *Or with the CLI:* `supabase link --project-ref <ref>` then `supabase db push`.
 2. **Authentication → URL Configuration**
    * Site URL: your production URL (e.g. `https://faceo.example.com`)
