@@ -246,15 +246,12 @@ export const he: Dict = {
     notMe: 'זה לא אני',
     notMeConfirm: 'להסיר את התיוג שלך מהפנים האלה? המערכת לא תתאים אותך אליהן שוב, גם בסריקה חוזרת.',
     notMeDone: 'הבנתי: הפנים האלה לא יותאמו אליך שוב.',
-    hideMeUnrecognised: 'מופיע/ה בתמונה ולא זוהית? הסתר אותי',
     hideMeConfirm:
       'להסיר אותך מהתמונה?\n\nהתיוג שלך יימחק, לא תתויג/י בה שוב, ומי שהעלה אותה ומנהלי הקבוצה יתבקשו להסיר את התמונה.',
     removalRequested: 'התבקשה הסרה',
     removalRequestedBody: (names) => `${names} ביקש/ה לא להופיע בתמונה. כדאי לשקול למחוק אותה.`,
     aMember: 'חבר/ה בקבוצה',
     original: 'מקור',
-    rescan: 'סריקה מחדש',
-    rescanTitle: 'זיהוי פנים מחדש',
     deleteConfirm: 'למחוק את התמונה עבור כל חברי הקבוצה?',
     learned: (n) =>
       n > 0
@@ -552,7 +549,7 @@ export const he: Dict = {
       // Supabase Auth
       'Invalid login credentials': 'אימייל או סיסמה שגויים',
       'Email not confirmed': 'האימייל עדיין לא אושר. בדוק/י את תיבת הדואר.',
-      'User already registered': 'כבר קיים חשבון עם האימייל הזה',
+      'User already registered': 'כבר קיים חשבון עם האימייל הזה. אפשר להתחבר אליו או לאפס את הסיסמה.',
       'Password should be at least 6 characters.': 'הסיסמה חייבת להכיל לפחות 6 תווים.',
       'New password should be different from the old password.': 'הסיסמה החדשה חייבת להיות שונה מהקודמת.',
       'Email rate limit exceeded': 'נשלחו יותר מדי מיילים. נסה/י שוב מאוחר יותר.',

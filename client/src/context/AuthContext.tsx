@@ -124,6 +124,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       });
       if (error) throw error;
+      // With email confirmation on, Supabase hides existing accounts (no
+      // error, to prevent enumeration) and returns a user with no identities.
+      if (data.user && !data.session && data.user.identities?.length === 0) {
+        throw Object.assign(new Error('User already registered'), { code: 'user_already_exists' });
+      }
       return { needsConfirmation: !data.session };
     }, 'Sign up failed');
     if (res.error) setAuthError(res.error);

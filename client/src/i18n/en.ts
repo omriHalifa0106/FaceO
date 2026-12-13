@@ -246,15 +246,12 @@ export const en = {
     notMe: "That's not me",
     notMeConfirm: "Remove your tag from this face? You won't be matched to it again, even if the photo is scanned again.",
     notMeDone: "Got it: that face won't be matched to you again.",
-    hideMeUnrecognised: "You're in this photo but weren't recognised? Hide me",
     hideMeConfirm:
       'Remove yourself from this photo?\n\nYour tag is deleted, you will not be re-tagged in it, and the uploader and group admins are asked to remove the photo.',
     removalRequested: 'Removal requested',
     removalRequestedBody: (names: string) => `${names} asked not to appear in this photo. Please consider deleting it.`,
     aMember: 'A member',
     original: 'Original',
-    rescan: 'Re-scan',
-    rescanTitle: 'Detect faces again',
     deleteConfirm: 'Delete this photo for everyone in the group?',
     learned: (n: number) =>
       n > 0
@@ -449,6 +446,7 @@ export const en = {
   errors: {
     exact: {
       'You need to sign in first.': 'You need to sign in first.',
+      'User already registered': 'An account with this email already exists. Sign in or reset your password.',
     } as Record<string, string>,
     patterns: [] as Array<[RegExp, (...groups: string[]) => string]>,
   },

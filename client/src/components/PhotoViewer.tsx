@@ -1,8 +1,7 @@
 // src/components/PhotoViewer.tsx — full photo with face boxes and tag management
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
-import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, RefreshCw, Trash2, Undo2, UserMinus, UserX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, Trash2, Undo2, UserMinus, UserX } from 'lucide-react';
 import { Tag as TagApi, Photo as PhotoApi, PhotoHide } from '@/api/entities';
-import { processPhoto } from '@/lib/guestResolution';
 import { downloadSinglePhoto } from '@/lib/download';
 import { isNativeApp, saveToGallery } from '@/lib/native';
 import { r2PublicUrl } from '@/lib/supabaseClient';
@@ -183,8 +182,6 @@ export default function PhotoViewer<P extends Photo>({
     void run('delete', () => PhotoApi.remove(photo.id), 'deleted');
   };
 
-  const onRescan = () => run('rescan', () => processPhoto(photo, undefined, { forceFaces: true }));
-
   return (
     <Modal open={open} onClose={onClose} wide fullScreenMobile title={<span className="text-sm text-slate-500">{formatDate(photo.created_at)}</span>}>
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
@@ -337,7 +334,7 @@ export default function PhotoViewer<P extends Photo>({
               disabled={busy === 'hide'}
               className="flex min-h-11 w-full items-center justify-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"
             >
-              <EyeOff size={13} /> {tr.viewer.hideMeUnrecognised}
+              <EyeOff size={13} /> {tr.viewer.hideMe}
             </button>
           )}
           {canDeletePhoto && otherRequests.length > 0 && (
@@ -371,9 +368,6 @@ export default function PhotoViewer<P extends Photo>({
               }
             >
               <Download size={15} /> {tr.download.single}
-            </Button>
-            <Button variant="secondary" onClick={() => void onRescan()} loading={busy === 'rescan'} title={tr.viewer.rescanTitle}>
-              <RefreshCw size={15} /> {tr.viewer.rescan}
             </Button>
             {canDeletePhoto && (
               <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={onDeletePhoto} loading={busy === 'delete'}>

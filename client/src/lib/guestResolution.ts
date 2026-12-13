@@ -37,7 +37,7 @@ export interface ProcessOutcome {
 type ProcessablePhoto = Pick<Photo, 'id' | 'storage_key' | 'thumb_key' | 'face_status'>;
 
 /**
- * Detect faces (if not done yet, or `forceFaces`) and create the thumbnail (if
+ * Detect faces (if not done yet) and create the thumbnail (if
  * missing) for one photo. `source` should be the original File when available
  * (no re-download); otherwise the R2 URL is used.
  * A failed face scan marks the photo 'failed' so it can be retried later;
@@ -46,10 +46,10 @@ type ProcessablePhoto = Pick<Photo, 'id' | 'storage_key' | 'thumb_key' | 'face_s
 export function processPhoto(
   photo: ProcessablePhoto,
   source?: Blob,
-  opts: { forceFaces?: boolean; skipFaces?: boolean } = {},
+  opts: { skipFaces?: boolean } = {},
 ): Promise<Result<ProcessOutcome>> {
   return attempt(async () => {
-    const detect = !!opts.forceFaces || (photo.face_status !== 'done' && !opts.skipFaces);
+    const detect = photo.face_status !== 'done' && !opts.skipFaces;
     const thumbnail = !photo.thumb_key;
     const outcome: ProcessOutcome = { photoId: photo.id, faces: null, recognisedMembers: 0, guests: 0, thumbnail: 'skipped' };
     if (!detect && !thumbnail) return outcome;

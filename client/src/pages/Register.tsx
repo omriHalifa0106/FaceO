@@ -57,6 +57,13 @@ export default function Register() {
     <AuthShell title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle}>
       <form onSubmit={onSubmit} className="space-y-4">
         <ErrorBanner error={localError || authError} />
+        {!localError && authError?.code === 'user_already_exists' && (
+          <p className="-mt-2 text-center text-sm">
+            <Link to="/login" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.signIn}</Link>
+            {' · '}
+            <Link to="/forgot-password" className="text-teal-600 hover:underline">{t.auth.forgotPassword}</Link>
+          </p>
+        )}
         <Field label={t.common.fullName}>
           <Input required autoComplete="name" maxLength={100} value={form.fullName} onChange={set('fullName')} />
         </Field>
