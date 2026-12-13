@@ -308,6 +308,8 @@ export const he: Dict = {
     dropTitle: 'גרור/י תמונות לכאן או לחץ/י לבחירה',
     dropHint: 'JPEG, PNG או WebP · עד 25MB כל אחת · כמה בבת אחת',
     scanFaces: 'זיהוי פנים במכשיר הזה ברקע אחרי ההעלאה',
+    fromDevice: 'מהמכשיר',
+    fromDrive: 'מקישור לדרייב',
     progress: (done, total, failed) => `${done}/${total} הועלו${failed ? ` · ${failed} נכשלו` : ''}`,
     stages: {
       queued: 'ממתין',
@@ -317,6 +319,23 @@ export const he: Dict = {
       done: 'הושלם',
       error: 'נכשל',
     },
+  },
+
+  drive: {
+    linkLabel: 'קישור לתיקייה או לתמונה ב-Google Drive',
+    linkHint: 'הקישור צריך להיות משותף כ"כל מי שיש לו את הקישור". כולל תתי-תיקיות.',
+    badLink: 'זה לא קישור לתיקייה או לקובץ ב-Google Drive',
+    find: 'חיפוש תמונות',
+    searching: (found) => (found ? `מחפש… נמצאו ${found}` : 'מחפש…'),
+    found: (n, name) => `${count(n, 'תמונה חדשה אחת', 'תמונות חדשות')} ב"${name}"`,
+    alreadyImported: (n) => (n === 1 ? 'תמונה אחת כבר יובאה בעבר ותידלג' : `${n} תמונות כבר יובאו בעבר ויידלגו`),
+    unsupported: (n) => `${n === 1 ? 'קובץ אחד לא ייובא' : `${n} קבצים לא ייובאו`}: לא JPEG,‏ PNG או WebP (למשל HEIC או וידאו)`,
+    tooLarge: (n) => (n === 1 ? 'תמונה אחת לא תיובא: גדולה מ-25MB' : `${n} תמונות לא ייובאו: גדולות מ-25MB`),
+    truncated: 'תיקייה גדולה מאוד: נמצאו רק 5,000 התמונות הראשונות',
+    nothingNew: 'אין תמונות חדשות לייבא',
+    import: (n) => `ייבוא ${count(n, 'תמונה אחת', 'תמונות')}`,
+    another: 'קישור אחר',
+    heicNote: 'תמונות אייפון בפורמט HEIC לא ייובאו. בהגדרות האייפון: מצלמה ← פורמטים ← "התאמה מרבית" שומר JPEG.',
   },
 
   gallery: {

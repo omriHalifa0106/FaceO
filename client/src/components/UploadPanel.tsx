@@ -1,9 +1,11 @@
 // src/components/UploadPanel.tsx — multi-file upload with per-file progress + face scan
 import { useRef, useState, type DragEvent } from 'react';
-import { CheckCircle2, ImagePlus, Loader2, ScanFace, XCircle } from 'lucide-react';
-import { ACCEPTED_IMAGE_TYPES, fileSource, uploadPhotos, type UploadProgress } from '@/lib/storage';
+import { CheckCircle2, HardDrive, ImagePlus, Link2, Loader2, ScanFace, XCircle } from 'lucide-react';
+import { ACCEPTED_IMAGE_TYPES, fileSource, uploadPhotos, type UploadProgress, type UploadSource } from '@/lib/storage';
 import { enqueuePhoto } from '@/lib/backgroundProcessing';
+import { HAS_DRIVE_IMPORT } from '@/lib/googleDrive';
 import { Button, cn } from '@/components/ui';
+import DriveImport from '@/components/DriveImport';
 import type { UUID } from '@/types';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -20,16 +22,17 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
   const [running, setRunning] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [scanFaces, setScanFaces] = useState(true);
+  const [mode, setMode] = useState<'device' | 'drive'>('device');
   const { t, translateError } = useI18n();
 
-  const start = async (files: File[]) => {
-    if (!files.length || running) return;
+  const start = async (sources: UploadSource[]) => {
+    if (!sources.length || running) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true);
-    setItems(files.map((file, index) => ({ index, name: file.name, stage: 'queued', percent: 0 })));
+    setItems(sources.map((src, index) => ({ index, name: src.name, stage: 'queued', percent: 0 })));
 
-    const results = await uploadPhotos(groupId, files.map(fileSource), {
+    const results = await uploadPhotos(groupId, sources, {
       signal: controller.signal,
       onProgress: (p) => setItems((prev) => prev.map((it) => (it.index === p.index ? p : it))),
       // Thumbnail + face scan run in the app-wide background queue, so the
@@ -49,7 +52,7 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    void start(Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/')));
+    void start(Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/')).map(fileSource));
   };
 
   const done = items.filter((i) => i.stage === 'done').length;
@@ -58,6 +61,35 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
 
   return (
     <div className="space-y-4">
+      {HAS_DRIVE_IMPORT && (
+        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium">
+          {(
+            [
+              ['device', HardDrive, t.upload.fromDevice],
+              ['drive', Link2, t.upload.fromDrive],
+            ] as const
+          ).map(([m, Icon, label]) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              disabled={running}
+              onClick={() => setMode(m)}
+              className={cn(
+                'flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 transition disabled:cursor-not-allowed',
+                mode === m ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-800',
+              )}
+            >
+              <Icon size={16} className="shrink-0" /> <span className="truncate">{label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {mode === 'drive' && HAS_DRIVE_IMPORT ? (
+        <DriveImport groupId={groupId} disabled={running} onImport={(sources) => void start(sources)} />
+      ) : (
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -82,11 +114,12 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
           accept={ACCEPTED_IMAGE_TYPES.join(',')}
           className="hidden"
           onChange={(e) => {
-            void start(Array.from(e.target.files ?? []));
+            void start(Array.from(e.target.files ?? []).map(fileSource));
             e.target.value = '';
           }}
         />
       </div>
+      )}
 
       <label className="flex items-center gap-2 text-sm text-slate-600">
         <input type="checkbox" checked={scanFaces} disabled={running} onChange={(e) => setScanFaces(e.target.checked)} />

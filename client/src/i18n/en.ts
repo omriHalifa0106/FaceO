@@ -308,6 +308,8 @@ export const en = {
     dropTitle: 'Drop photos here or click to choose',
     dropHint: 'JPEG, PNG or WebP · up to 25 MB each · many at once',
     scanFaces: 'Find faces on this device in the background after upload',
+    fromDevice: 'From this device',
+    fromDrive: 'From a Drive link',
     progress: (done: number, total: number, failed: number) => `${done}/${total} uploaded${failed ? ` · ${failed} failed` : ''}`,
     stages: {
       queued: 'Waiting',
@@ -317,6 +319,23 @@ export const en = {
       done: 'Done',
       error: 'Failed',
     },
+  },
+
+  drive: {
+    linkLabel: 'Link to a Google Drive folder or photo',
+    linkHint: 'It must be shared as "Anyone with the link". Subfolders are included.',
+    badLink: "That isn't a link to a Google Drive folder or file",
+    find: 'Find photos',
+    searching: (found: number) => (found ? `Looking… ${found} found` : 'Looking…'),
+    found: (n: number, name: string) => `${plural(n, 'new photo', 'new photos')} in “${name}”`,
+    alreadyImported: (n: number) => `${plural(n, 'photo was', 'photos were')} imported before and will be skipped`,
+    unsupported: (n: number) => `${plural(n, 'file', 'files')} skipped: not JPEG, PNG or WebP (for example HEIC or videos)`,
+    tooLarge: (n: number) => `${plural(n, 'photo', 'photos')} skipped: larger than 25 MB`,
+    truncated: 'Very large folder: only the first 5,000 photos were listed',
+    nothingNew: 'No new photos to import',
+    import: (n: number) => `Import ${plural(n, 'photo', 'photos')}`,
+    another: 'Another link',
+    heicNote: 'iPhone photos saved as HEIC are skipped. In the iPhone settings, Camera → Formats → "Most Compatible" saves JPEG.',
   },
 
   gallery: {
