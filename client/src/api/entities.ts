@@ -5,11 +5,13 @@
 // are only read/written by src/lib/faceRecognition.ts and
 // src/lib/guestResolution.ts.
 
+import { publicUrl } from '@/lib/appUrl';
 import { supabase } from '@/lib/supabaseClient';
 import { attempt, type Result } from '@/lib/result';
 import type {
   EventGuest as EventGuestRow,
   Group as GroupRow,
+  GroupActivity,
   GroupInput,
   GroupMember,
   GroupPerson,
@@ -21,6 +23,8 @@ import type {
   PhotoFilter,
   PhotoHideRequest,
   PhotoInsert,
+  PlanUsage,
+  PossibleMatch,
   Profile,
   ProfileUpdate,
   Tag as TagRow,
@@ -271,10 +275,19 @@ export const Group = {
   },
 
   inviteUrl(token: string): string {
-    return `${window.location.origin}/join/${token}`;
+    return publicUrl(`/join/${token}`);
   },
 
   /** People "folders": members and guests with photo counts. */
+  /** Plan, limits and usage (any member may read it). */
+  planUsage(groupId: UUID): Promise<Result<PlanUsage>> {
+    return attempt(async () => {
+      const { data, error } = await supabase.rpc('group_plan_usage', { p_group_id: groupId }).single();
+      if (error) throw error;
+      return data as PlanUsage;
+    }, 'Could not load the plan');
+  },
+
   people(groupId: UUID): Promise<Result<GroupPerson[]>> {
     return attempt(async () => {
       const { data, error } = await supabase.rpc('get_group_people', { p_group_id: groupId });
@@ -389,6 +402,34 @@ export const Photo = {
       if (error) throw error;
       return data as PhotoRow;
     }, 'Photo not found');
+  },
+
+  /** Fresh rows for a few photos (e.g. after background processing updated them). */
+  getMany(photoIds: UUID[]): Promise<Result<PhotoRow[]>> {
+    return attempt(async () => {
+      if (!photoIds.length) return [];
+      const { data, error } = await supabase.from('photos').select(PHOTO_COLUMNS).in('id', photoIds);
+      if (error) throw error;
+      return (data ?? []) as PhotoRow[];
+    }, 'Could not load photos');
+  },
+
+  /** Which of these source refs (e.g. 'drive:<id>') the group already has. */
+  existingSourceRefs(groupId: UUID, refs: string[]): Promise<Result<Set<string>>> {
+    return attempt(async () => {
+      const found = new Set<string>();
+      // Chunked: the refs travel in the request URL.
+      for (let i = 0; i < refs.length; i += 100) {
+        const { data, error } = await supabase
+          .from('photos')
+          .select('source_ref')
+          .eq('group_id', groupId)
+          .in('source_ref', refs.slice(i, i + 100));
+        if (error) throw error;
+        for (const row of data ?? []) if (row.source_ref) found.add(row.source_ref as string);
+      }
+      return found;
+    }, 'Could not check for already imported photos');
   },
 
   /** Insert the DB row for a file that is already in R2 (see lib/storage.ts). */
@@ -516,6 +557,18 @@ export const Tag = {
     }, 'Could not create a new guest');
   },
 
+  /**
+   * "This isn't me": release a face tagged as the current user and make sure
+   * they are never matched to that face again (also across re-scans).
+   */
+  rejectMine(tagId: UUID): Promise<Result<true>> {
+    return attempt(async () => {
+      const { error } = await supabase.rpc('reject_my_tag', { p_tag_id: tagId });
+      if (error) throw error;
+      return true as const;
+    }, 'Could not update the tag');
+  },
+
   /** Remove a face tag (tagged person, uploader or admin). */
   remove(tagId: UUID): Promise<Result<true>> {
     return attempt(async () => {
@@ -529,6 +582,56 @@ export const Tag = {
 // =============================================================================
 // PhotoHide ("hide me" / removal requests)
 // =============================================================================
+// =============================================================================
+// "What's new" counters
+// =============================================================================
+export const Activity = {
+  /** Groups with new photos (or new photos of me) since I last opened them. */
+  mine(): Promise<Result<GroupActivity[]>> {
+    return attempt(async () => {
+      const { data, error } = await supabase.rpc('my_group_activity');
+      if (error) throw error;
+      return (data ?? []) as GroupActivity[];
+    }, 'Could not check for new photos');
+  },
+
+  markSeen(groupId: UUID): Promise<Result<true>> {
+    return attempt(async () => {
+      const { error } = await supabase.rpc('mark_group_seen', { p_group_id: groupId });
+      if (error) throw error;
+      return true as const;
+    }, 'Could not update the group');
+  },
+};
+
+// =============================================================================
+// "Maybe you?" — near misses of the automatic matcher (only distances come back)
+// =============================================================================
+export const PossibleMatches = {
+  /** groupId null = all my groups. maxDistance is capped server-side (0.65). */
+  list(groupId: UUID | null, maxDistance: number, page: Page = { limit: 60, offset: 0 }): Promise<Result<PossibleMatch[]>> {
+    return attempt(async () => {
+      const { data, error } = await supabase.rpc('list_my_possible_matches', {
+        p_group_id: groupId,
+        p_max_distance: maxDistance,
+        p_limit: page.limit,
+        p_offset: page.offset,
+      });
+      if (error) throw error;
+      return (data ?? []) as PossibleMatch[];
+    }, 'Could not look for more photos of you');
+  },
+
+  /** "No, that's not me": never suggest (or auto-tag) this face for me again. */
+  dismiss(tagId: UUID): Promise<Result<true>> {
+    return attempt(async () => {
+      const { error } = await supabase.rpc('dismiss_possible_match', { p_tag_id: tagId });
+      if (error) throw error;
+      return true as const;
+    }, 'Could not update the tag');
+  },
+};
+
 export const PhotoHide = {
   /** Requests on a photo visible to me: my own, or all of them if I'm the uploader/admin. */
   listByPhoto(photoId: UUID): Promise<Result<PhotoHideRequest[]>> {

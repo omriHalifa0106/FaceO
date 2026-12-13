@@ -85,6 +85,8 @@ export interface Photo {
   face_count: number;
   has_faces: boolean;
   processed_at: string | null;
+  /** Original file of an imported photo, e.g. 'drive:<fileId>'; null for device uploads. */
+  source_ref?: string | null;
   created_at: string;
 }
 
@@ -95,6 +97,7 @@ export interface PhotoInsert {
   size_bytes: number;
   width?: number | null;
   height?: number | null;
+  source_ref?: string | null;
   taken_at?: string | null;
 }
 
@@ -111,6 +114,44 @@ export interface PhotoHideRequest {
 }
 
 /** Normalised face box, all values 0..1 relative to the image. */
+/** A group's plan, its effective limits (null = unlimited) and current usage. */
+export interface PlanUsage {
+  plan_id: string;
+  plan_name: string;
+  max_photos: number | null;
+  max_members: number | null;
+  retention_days: number | null;
+  /** When a one-off pass ends (then free limits apply); null = no end. */
+  plan_expires_at: string | null;
+  photo_count: number;
+  member_count: number;
+  /** Photos are kept until this date (YYYY-MM-DD); null = forever. */
+  storage_until: string | null;
+}
+
+/** What's new in one of my groups since I last opened it (in-app notifications). */
+export interface GroupActivity {
+  group_id: UUID;
+  group_name: string;
+  /** Others' uploads since I last opened the group. */
+  new_photos: number;
+  /** Photos I was newly recognised in since then. */
+  new_photos_of_me: number;
+  latest_at: string | null;
+}
+
+/** A face that is close to the user's references, but not close enough to be tagged automatically. */
+export interface PossibleMatch {
+  tag_id: UUID;
+  photo_id: UUID;
+  group_id: UUID;
+  box: FaceBox;
+  /** L2 distance to the user's closest reference (0.5 = auto-tag threshold). */
+  distance: number;
+  storage_key: string;
+  thumb_key: string | null;
+}
+
 export interface FaceBox {
   x: number;
   y: number;

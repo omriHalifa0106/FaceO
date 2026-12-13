@@ -1,9 +1,10 @@
 // src/components/PhotoViewer.tsx — full photo with face boxes and tag management
-import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, RefreshCw, Trash2, Undo2, UserMinus } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
+import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, RefreshCw, Trash2, Undo2, UserMinus, UserX } from 'lucide-react';
 import { Tag as TagApi, Photo as PhotoApi, PhotoHide } from '@/api/entities';
 import { processPhoto } from '@/lib/guestResolution';
 import { downloadSinglePhoto } from '@/lib/download';
+import { isNativeApp, saveToGallery } from '@/lib/native';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import { usePhotoDetails } from '@/hooks/usePhotoDetails';
 import { Badge, Button, ErrorBanner, Modal, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
@@ -56,6 +57,27 @@ export default function PhotoViewer<P extends Photo>({
   ]);
   const tagList = details.data?.tags ?? [];
   const requestList = details.data?.requests ?? [];
+
+  // Swipe: sideways = previous/next photo, down = close. Ignored for pinch-zoom.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: TouchEvent) => {
+    swipeStart.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      // Content flows right-to-left in RTL, so "next" is a swipe to the right there.
+      const forward = dir === 'rtl' ? dx > 0 : dx < 0;
+      if (forward) next();
+      else prev();
+    } else if (dy > 90 && dy > Math.abs(dx) * 1.5) {
+      onClose();
+    }
+  };
 
   // Show face boxes only once THIS photo's image is on screen.
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
@@ -119,6 +141,17 @@ export default function PhotoViewer<P extends Photo>({
   };
 
   const myRequest = requestList.find((r) => r.user_id === context.myUserId) ?? null;
+  // "Not me" only makes sense where the matcher actually put me.
+  const myTag = tagList.find((t) => t.user_id === context.myUserId) ?? null;
+
+  const onNotMe = (tag: TagWithPerson) => {
+    if (!window.confirm(tr.viewer.notMeConfirm)) return;
+    void run(tag.id, async () => {
+      const res = await TagApi.rejectMine(tag.id);
+      if (!res.error) setNotice(tr.viewer.notMeDone);
+      return res;
+    });
+  };
   const otherRequests = requestList.filter((r) => r.user_id !== context.myUserId);
 
   const onHideMe = () => {
@@ -153,10 +186,14 @@ export default function PhotoViewer<P extends Photo>({
   const onRescan = () => run('rescan', () => processPhoto(photo, undefined, { forceFaces: true }));
 
   return (
-    <Modal open={open} onClose={onClose} wide title={<span className="text-sm text-slate-500">{formatDate(photo.created_at)}</span>}>
+    <Modal open={open} onClose={onClose} wide fullScreenMobile title={<span className="text-sm text-slate-500">{formatDate(photo.created_at)}</span>}>
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
         {/* Photo with face boxes */}
-        <div className="relative flex items-center justify-center rounded-xl bg-slate-900">
+        <div
+          className="relative -mx-5 -mt-5 flex touch-pan-y items-center justify-center bg-slate-900 sm:mx-0 sm:mt-0 sm:rounded-xl"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
           <div className="relative inline-block">
             {!imageReady && thumbUrl && (
               <img src={thumbUrl} alt="" className="block h-[70vh] max-h-[70vh] max-w-full object-contain blur-[1px]" />
@@ -187,12 +224,12 @@ export default function PhotoViewer<P extends Photo>({
             ))}
           </div>
           {index! > 0 && (
-            <button onClick={prev} className="absolute start-2 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 hover:bg-white" aria-label={tr.common.previous}>
+            <button onClick={prev} className="absolute start-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 hover:bg-white" aria-label={tr.common.previous}>
               <ChevronLeft size={20} className="rtl:-scale-x-100" />
             </button>
           )}
           {index! < photos.length - 1 && (
-            <button onClick={next} className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-2 hover:bg-white" aria-label={tr.common.next}>
+            <button onClick={next} className="absolute end-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 hover:bg-white" aria-label={tr.common.next}>
               <ChevronRight size={20} className="rtl:-scale-x-100" />
             </button>
           )}
@@ -280,10 +317,28 @@ export default function PhotoViewer<P extends Photo>({
                 <Undo2 size={15} className="rtl:-scale-x-100" /> {tr.viewer.undo}
               </Button>
             </div>
+          ) : myTag ? (
+            <div className="space-y-2 rounded-xl border border-teal-100 bg-teal-50/60 p-3">
+              <p className="text-sm text-teal-900">{tr.viewer.youAreTagged}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" className="flex-1" loading={busy === myTag.id} onClick={() => onNotMe(myTag)}>
+                  <UserX size={15} /> {tr.viewer.notMe}
+                </Button>
+                <Button variant="secondary" className="flex-1" loading={busy === 'hide'} onClick={onHideMe}>
+                  <EyeOff size={15} /> {tr.viewer.hideMe}
+                </Button>
+              </div>
+            </div>
           ) : (
-            <Button variant="secondary" className="w-full" loading={busy === 'hide'} onClick={onHideMe}>
-              <EyeOff size={15} /> {tr.viewer.hideMe}
-            </Button>
+            // Not recognised here: keep "hide me" available, but quiet.
+            <button
+              type="button"
+              onClick={onHideMe}
+              disabled={busy === 'hide'}
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"
+            >
+              <EyeOff size={13} /> {tr.viewer.hideMeUnrecognised}
+            </button>
           )}
           {canDeletePhoto && otherRequests.length > 0 && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
@@ -298,7 +353,23 @@ export default function PhotoViewer<P extends Photo>({
             <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:border-teal-400">
               <ExternalLink size={15} /> {tr.viewer.original}
             </a>
-            <Button variant="secondary" loading={busy === 'download'} onClick={() => void run('download', () => downloadSinglePhoto(photo), 'none')}>
+            <Button
+              variant="secondary"
+              loading={busy === 'download'}
+              onClick={() =>
+                void run(
+                  'download',
+                  isNativeApp
+                    ? async () => {
+                        const res = await saveToGallery([photo]);
+                        if (!res.error) setNotice(tr.download.savedToGallery(1, 0));
+                        return res;
+                      }
+                    : () => downloadSinglePhoto(photo),
+                  'none',
+                )
+              }
+            >
               <Download size={15} /> {tr.download.single}
             </Button>
             <Button variant="secondary" onClick={() => void onRescan()} loading={busy === 'rescan'} title={tr.viewer.rescanTitle}>

@@ -8,6 +8,9 @@ import { usePaged } from '@/hooks/usePaged';
 import { useGroupData } from '@/hooks/useGroupData';
 import PhotoGrid from '@/components/PhotoGrid';
 import PhotoViewer from '@/components/PhotoViewer';
+import SelectionBar from '@/components/SelectionBar';
+import LoadMore from '@/components/LoadMore';
+import { useSelection } from '@/hooks/useSelection';
 import { Avatar, Badge, Button, EmptyState, ErrorBanner, Field, Input, Modal, PageHeader, Spinner } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -23,6 +26,7 @@ export default function FolderScreen() {
   const photos = usePaged<PhotoRow>((page) => Photo.listByPerson(groupId, person, page), [groupId, kind, personId]);
   const list = photos.items;
   const [viewIndex, setViewIndex] = useState<number | null>(null);
+  const selection = useSelection<PhotoRow>();
   const [dialog, setDialog] = useState<'rename' | 'identify' | 'merge' | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,14 +104,12 @@ export default function FolderScreen() {
         <EmptyState title={t.people.noPhotos} />
       ) : (
         <>
-          <PhotoGrid photos={list} onOpen={(_, i) => setViewIndex(i)} />
-          {photos.hasMore && (
-            <div className="mt-5 flex justify-center">
-              <Button variant="secondary" loading={photos.loadingMore} onClick={() => void photos.loadMore()}>{t.common.loadMore}</Button>
-            </div>
-          )}
+          <PhotoGrid photos={list} onOpen={(_, i) => setViewIndex(i)} selection={selection} />
+          <LoadMore hasMore={photos.hasMore} loading={photos.loadingMore} onLoad={() => void photos.loadMore()} />
         </>
       )}
+
+      <SelectionBar selection={selection} visible={list} zipName={t.download.personZip(name)} />
 
       {viewerContext && (
         <PhotoViewer

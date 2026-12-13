@@ -4,6 +4,7 @@ import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type Re
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { r2PublicUrl } from '@/lib/supabaseClient';
+import { useBackHandler } from '@/hooks/useBackHandler';
 import type { AppError } from '@/lib/result';
 import { currentLocale, useI18n } from '@/i18n/I18nProvider';
 
@@ -144,14 +145,18 @@ export function Modal({
   title,
   children,
   wide = false,
+  fullScreenMobile = false,
 }: {
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
   children: ReactNode;
   wide?: boolean;
+  /** Take the whole screen on phones (photo viewer); otherwise a bottom sheet. */
+  fullScreenMobile?: boolean;
 }) {
   const { t } = useI18n();
+  useBackHandler(open, onClose);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -166,20 +171,35 @@ export function Modal({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" onMouseDown={onClose}>
+    <div
+      className={cn(
+        'fixed inset-0 z-50 flex justify-center bg-slate-900/60 sm:items-center sm:p-4',
+        fullScreenMobile ? 'items-stretch' : 'items-end',
+      )}
+      onMouseDown={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"
-        className={cn('max-h-[92vh] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl', wide ? 'max-w-5xl' : 'max-w-md')}
+        className={cn(
+          'w-full overflow-y-auto overscroll-contain bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-2xl',
+          fullScreenMobile ? 'h-full sm:h-auto' : 'max-h-[88vh] rounded-t-2xl',
+          wide ? 'sm:max-w-5xl' : 'sm:max-w-md',
+        )}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+        <div
+          className={cn(
+            'sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-2',
+            fullScreenMobile && 'pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-2',
+          )}
+        >
           <div className="font-semibold text-slate-900">{title}</div>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100" aria-label={t.common.close}>
-            <X size={20} />
+          <button onClick={onClose} className="-me-2 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label={t.common.close}>
+            <X size={22} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className={cn('p-5', !fullScreenMobile && 'pb-[max(1.25rem,env(safe-area-inset-bottom))]')}>{children}</div>
       </div>
     </div>
   );

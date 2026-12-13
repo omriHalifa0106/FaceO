@@ -37,6 +37,8 @@ export const en = {
   },
 
   nav: {
+    /** Short labels for the phone bottom bar. */
+    short: { home: 'Home', groups: 'Groups', upload: 'Upload', photosOfMe: 'My photos', profile: 'Profile' },
     home: 'Home',
     groups: 'Groups & events',
     upload: 'Upload',
@@ -84,7 +86,10 @@ export const en = {
     subtitle: "You've been invited to share photos.",
     join: 'Join',
     tipEnrolled: 'Photos you already appear in will be linked to you when you join.',
-    tipNotEnrolled: 'Tip: after joining, add a selfie in your profile so FaceO can find the photos you are in.',
+    tipNotEnrolled: "After joining you can take a quick selfie so FaceO finds the photos you're in.",
+    selfieTitle: (name: string) => `Find your photos${name ? ` in ${name}` : ''}`,
+    selfieSubtitle: "One selfie and FaceO finds the photos you're in, now and as new ones are uploaded.",
+    skip: 'Skip for now',
   },
 
   home: {
@@ -136,6 +141,8 @@ export const en = {
     uploadTitle: 'Upload photos',
     pending: (n: number) => `${plural(n, 'photo', 'photos')} still need processing (face scan or thumbnail).`,
     scanning: (done: number, total: number) => `Scanning ${done}/${total}…`,
+    backgroundScanning: (done: number, total: number, faces: number) =>
+      `Finding faces in the background: ${done}/${total}${faces ? ` · ${plural(faces, 'face', 'faces')} so far` : ''}. You can keep browsing.`,
     scanNow: 'Scan now',
     stop: 'Stop',
     scanDone: (parts: string[]) => (parts.length ? `Done: ${parts.join(', ')}.` : 'Nothing to do.'),
@@ -191,8 +198,28 @@ export const en = {
     shareTitle: 'Join on FaceO',
     reset: 'Reset link',
     resetConfirm: 'Create a new link? The current link will stop working.',
+    modes: { link: 'Link', qr: 'QR code' },
+    qrHint: 'Guests scan it with their phone camera to join.',
+    qrAlt: 'QR code for joining this group',
+    qrFullScreen: 'Full screen',
+    qrSave: 'Save image',
+    qrSaved: 'The QR code was saved to your gallery.',
+    qrScanToJoin: (group: string) => `Scan to join ${group} and get your photos`,
+    noPublicUrl: "The site's public address isn't set yet (VITE_PUBLIC_APP_URL), so this link and QR code won't work for others.",
   },
 
+  plan: {
+    loading: 'Plan',
+    title: (name: string) => `Plan: ${name}`,
+    free: 'Free',
+    photos: 'Photos',
+    members: 'Members',
+    usedOf: (used: number, max: number) => `${used} of ${max}`,
+    unlimited: (used: number) => `${used} · no limit`,
+    passEnds: (date: string) => `Event pass valid until ${date}; free limits apply after that.`,
+    keptUntil: (date: string) => `Photos are kept until ${date}.`,
+    keptForever: 'Photos are kept with no time limit.',
+  },
   settings: {
     saveChanges: 'Save changes',
     dangerZone: 'Danger zone',
@@ -215,6 +242,11 @@ export const en = {
     youAskedRemoval: 'You asked to be removed from this photo.',
     undo: 'Undo',
     hideMe: 'Hide me from this photo',
+    youAreTagged: 'You were recognised in this photo.',
+    notMe: "That's not me",
+    notMeConfirm: "Remove your tag from this face? You won't be matched to it again, even if the photo is scanned again.",
+    notMeDone: "Got it: that face won't be matched to you again.",
+    hideMeUnrecognised: "You're in this photo but weren't recognised? Hide me",
     hideMeConfirm:
       'Remove yourself from this photo?\n\nYour tag is deleted, you will not be re-tagged in it, and the uploader and group admins are asked to remove the photo.',
     removalRequested: 'Removal requested',
@@ -230,6 +262,42 @@ export const en = {
         : 'Thanks! FaceO will use this face to recognise you in future photos.',
   },
 
+  quickSelfie: {
+    hint: 'Only you in the frame, facing the camera, in good light.',
+    take: 'Take a selfie',
+    retry: 'Try another selfie',
+    choose: 'Choose a photo of me',
+    working: 'Finding your face…',
+  },
+  activity: {
+    title: "What's new",
+    line: (photos: number, ofMe: number) =>
+      [photos ? `${plural(photos, 'new photo', 'new photos')}` : null, ofMe ? `${ofMe} of you` : null].filter(Boolean).join(' · '),
+    cardBadge: (photos: number, ofMe: number) => (ofMe ? `${photos || ofMe} new · ${ofMe} of you` : `${photos} new`),
+    badgeLabel: (n: number) => `${n} new photos`,
+    showMine: 'Show photos of me',
+  },
+  possible: {
+    title: 'Looking for more photos of you?',
+    body: 'Show faces that look a bit like you (poor light, side view, sunglasses). Confirming one also teaches FaceO your face.',
+    sensitivity: 'How far to look',
+    levels: { off: 'Normal', more: 'A bit more', max: 'Maximum' },
+    none: 'No more possible photos of you at this level.',
+    yes: "It's me",
+    no: 'No',
+    viewPhoto: 'View the whole photo',
+    faceAlt: 'Possible match',
+    confirmed: (more: number) => (more > 0 ? `Thanks! That also found ${plural(more, 'more photo', 'more photos')} of you.` : 'Thanks! Added to your photos.'),
+  },
+  select: {
+    start: 'Select',
+    toolbar: 'Selected photos',
+    count: (n: number) => (n ? `${n} selected` : 'Tap photos to select'),
+    all: 'All',
+    none: 'None',
+    download: 'Download',
+    cancel: 'Stop selecting',
+  },
   upload: {
     title: 'Upload photos',
     subtitle: 'Photos go straight to secure storage; faces are found on your device.',
@@ -239,7 +307,9 @@ export const en = {
     open: (name: string) => `Open ${name} →`,
     dropTitle: 'Drop photos here or click to choose',
     dropHint: 'JPEG, PNG or WebP · up to 25 MB each · many at once',
-    scanFaces: 'Find faces on this device right after upload',
+    scanFaces: 'Find faces on this device in the background after upload',
+    fromDevice: 'From this device',
+    fromDrive: 'From a Drive link',
     progress: (done: number, total: number, failed: number) => `${done}/${total} uploaded${failed ? ` · ${failed} failed` : ''}`,
     stages: {
       queued: 'Waiting',
@@ -249,6 +319,23 @@ export const en = {
       done: 'Done',
       error: 'Failed',
     },
+  },
+
+  drive: {
+    linkLabel: 'Link to a Google Drive folder or photo',
+    linkHint: 'It must be shared as "Anyone with the link". Subfolders are included.',
+    badLink: "That isn't a link to a Google Drive folder or file",
+    find: 'Find photos',
+    searching: (found: number) => (found ? `Looking… ${found} found` : 'Looking…'),
+    found: (n: number, name: string) => `${plural(n, 'new photo', 'new photos')} in “${name}”`,
+    alreadyImported: (n: number) => `${plural(n, 'photo was', 'photos were')} imported before and will be skipped`,
+    unsupported: (n: number) => `${plural(n, 'file', 'files')} skipped: not JPEG, PNG or WebP (for example HEIC or videos)`,
+    tooLarge: (n: number) => `${plural(n, 'photo', 'photos')} skipped: larger than 25 MB`,
+    truncated: 'Very large folder: only the first 5,000 photos were listed',
+    nothingNew: 'No new photos to import',
+    import: (n: number) => `Import ${plural(n, 'photo', 'photos')}`,
+    another: 'Another link',
+    heicNote: 'iPhone photos saved as HEIC are skipped. In the iPhone settings, Camera → Formats → "Most Compatible" saves JPEG.',
   },
 
   gallery: {
@@ -332,6 +419,22 @@ export const en = {
     finished: (done: number, failed: number) =>
       `Downloaded ${plural(done, 'photo', 'photos')}${failed ? ` (${failed} could not be downloaded)` : ''}.`,
     cancelled: 'Download cancelled.',
+    saveToPhone: 'Save to phone',
+    saveToGallery: 'Save to gallery',
+    galleryNote: 'The photos are saved in full quality to a "FaceO" album in your gallery.',
+    saving: (done: number, total: number) => `Saving ${done}/${total}…`,
+    savedToGallery: (done: number, failed: number) =>
+      `Saved ${plural(done, 'photo', 'photos')} to your gallery${failed ? ` (${failed} could not be saved)` : ''}.`,
+    shareNote: 'Save to phone puts the photos straight into your gallery. The ZIP is a single file.',
+    tooManyToShare: (max: number) => `To save straight to your gallery, select up to ${max} photos at a time. Larger sets download as a ZIP.`,
+    preparing: (done: number, total: number) => `Preparing ${done}/${total}…`,
+    shareReady: (n: number, failed: number) =>
+      `${plural(n, 'photo', 'photos')} ready${failed ? ` (${failed} could not be downloaded)` : ''}. Tap below, then choose "Save images".`,
+    openShare: (n: number) => `Save ${plural(n, 'photo', 'photos')}`,
+    shared: (n: number, failed: number) => `Shared ${plural(n, 'photo', 'photos')}${failed ? ` (${failed} could not be downloaded)` : ''}.`,
+    zipSelected: 'FaceO - selected photos.zip',
+    selectedZip: (group: string) => `${group} - selected.zip`,
+    personZip: (name: string) => `${name}.zip`,
     zipAll: 'FaceO - my photos.zip',
     groupZip: (group: string, filter: 'all' | 'mine' | 'with_others' | 'no_faces'): string =>
       ({

@@ -1,8 +1,9 @@
 // src/components/FaceEnrollment.tsx — capture 1-3 selfies (camera or files) and enroll.
 // Images never leave the device: only the computed 128-number descriptor is saved.
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, ScanFace, ShieldCheck, Trash2, X } from 'lucide-react';
-import { enrollMyFace, giveFaceConsent, withdrawFaceConsent } from '@/lib/faceRecognition';
+import { Camera, ImagePlus, ScanFace, Trash2, X } from 'lucide-react';
+import { enrollMyFace, withdrawFaceConsent } from '@/lib/faceRecognition';
+import FaceConsent from '@/components/FaceConsent';
 import { useAuth } from '@/context/AuthContext';
 import { Button, ErrorBanner, SuccessBanner, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
@@ -24,8 +25,7 @@ export default function FaceEnrollment() {
   const nextId = useRef(0);
   const [samples, setSamples] = useState<Sample[]>([]);
   const [cameraOn, setCameraOn] = useState(false);
-  const [busy, setBusy] = useState<'enroll' | 'delete' | 'consent' | null>(null);
-  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState<'enroll' | 'delete' | null>(null);
   const { t } = useI18n();
   const [error, setError] = useState<AppError | string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -111,15 +111,6 @@ export default function FaceEnrollment() {
     );
   };
 
-  const consent = async () => {
-    setBusy('consent');
-    setError(null);
-    const res = await giveFaceConsent();
-    setBusy(null);
-    if (res.error) setError(res.error);
-    else await refreshProfile();
-  };
-
   const withdraw = async () => {
     if (!window.confirm(t.face.withdrawConfirm)) return;
     setBusy('delete');
@@ -131,39 +122,13 @@ export default function FaceEnrollment() {
     else {
       stopCamera();
       clearSamples();
-      setAgreed(false);
       await refreshProfile();
       setSuccess(t.face.withdrawn);
     }
   };
 
   // Explicit, informed consent is required before any biometric processing.
-  if (!profile?.face_consent_at) {
-    return (
-      <div className="space-y-4">
-        <ErrorBanner error={error} />
-        {success && <SuccessBanner>{success}</SuccessBanner>}
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="mt-0.5 shrink-0 text-teal-600" />
-          <div className="space-y-2 text-sm text-slate-600">
-            <p className="font-semibold text-slate-800">{t.face.consentTitle}</p>
-            <ul className="list-disc space-y-1 ps-5">
-              {t.face.consentPoints.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <label className="flex items-start gap-2 text-sm text-slate-700">
-          <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-          {t.face.consentCheckbox}
-        </label>
-        <Button onClick={() => void consent()} disabled={!agreed} loading={busy === 'consent'}>
-          <ShieldCheck size={16} /> {t.face.consentButton}
-        </Button>
-      </div>
-    );
-  }
+  if (!profile?.face_consent_at) return <FaceConsent />;
 
   return (
     <div className="space-y-4">

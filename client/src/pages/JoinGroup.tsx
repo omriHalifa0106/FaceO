@@ -1,11 +1,12 @@
 // src/pages/JoinGroup.tsx — /join/:token (invite link)
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Calendar, Users } from 'lucide-react';
+import { Calendar, ScanFace, Users } from 'lucide-react';
 import { Group } from '@/api/entities';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/useAsync';
 import AuthShell from '@/components/AuthShell';
+import QuickSelfie from '@/components/QuickSelfie';
 import { Button, ErrorBanner, Spinner, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -17,6 +18,8 @@ export default function JoinGroup() {
   const navigate = useNavigate();
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  // Set after joining when the user has no face profile yet: offer a selfie first.
+  const [joinedGroupId, setJoinedGroupId] = useState<string | null>(null);
 
   const preview = useAsync(
     () => (isAuthenticated ? Group.invitePreview(token) : Promise.resolve({ data: null, error: null })),
@@ -27,6 +30,17 @@ export default function JoinGroup() {
   // Sign in / sign up first, then come back here.
   if (!isAuthenticated) return <Navigate to="/register" replace state={{ from: `/join/${token}` }} />;
 
+  if (joinedGroupId) {
+    const toGroup = (state?: { linkedPhotos: number }) => navigate(`/groups/${joinedGroupId}`, { replace: true, state });
+    return (
+      <AuthShell title={t.join.selfieTitle(preview.data?.name ?? '')} subtitle={t.join.selfieSubtitle}>
+        <div className="mb-4 flex justify-center text-teal-500"><ScanFace size={44} /></div>
+        <QuickSelfie onEnrolled={(linkedPhotos) => toGroup({ linkedPhotos })} />
+        <Button variant="ghost" className="mt-3 w-full" onClick={() => toGroup()}>{t.join.skip}</Button>
+      </AuthShell>
+    );
+  }
+
   if (preview.loading) return <Spinner />;
   if (preview.data?.is_member) return <Navigate to={`/groups/${preview.data.group_id}`} replace />;
 
@@ -35,7 +49,8 @@ export default function JoinGroup() {
     const res = await Group.join(token);
     setJoining(false);
     if (res.error) return setError(res.error);
-    navigate(`/groups/${res.data}`, { replace: true });
+    if (!profile?.face_enrolled_at) setJoinedGroupId(res.data);
+    else navigate(`/groups/${res.data}`, { replace: true });
   };
 
   if (!preview.data) {

@@ -1,10 +1,11 @@
 // src/pages/GroupDetails.tsx — one group/event: photos, people, members, invite, settings
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Images, Link2, LogOut, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, QrCode, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
 import { Group, Photo } from '@/api/entities';
 import { processPendingPhotos, type BatchProgress } from '@/lib/guestResolution';
 import { useAsync } from '@/hooks/useAsync';
+import { useGroupQueue, useQueueEvents } from '@/hooks/useBackgroundQueue';
 import { usePaged } from '@/hooks/usePaged';
 import { useGroupData } from '@/hooks/useGroupData';
 import { useAuth } from '@/context/AuthContext';
@@ -13,6 +14,15 @@ import PhotoViewer from '@/components/PhotoViewer';
 import UploadPanel from '@/components/UploadPanel';
 import FaceThumb from '@/components/FaceThumb';
 import DownloadPhotosButton from '@/components/DownloadPhotosButton';
+import SelectionBar from '@/components/SelectionBar';
+import LoadMore from '@/components/LoadMore';
+import PossibleMatches from '@/components/PossibleMatches';
+import InviteQr from '@/components/InviteQr';
+import PlanCard from '@/components/PlanCard';
+import { HAS_PUBLIC_APP_URL } from '@/lib/appUrl';
+import { isNativeApp } from '@/lib/native';
+import { useSelection } from '@/hooks/useSelection';
+import { getActivity, markGroupSeen } from '@/lib/activity';
 import { collectAllPages } from '@/lib/download';
 import { GroupForm } from '@/pages/Groups';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, Modal, PageHeader, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
@@ -35,6 +45,8 @@ const ADMIN_FILTERS: PhotoFilter[] = ['removal_requests'];
 
 export default function GroupDetails() {
   const { groupId = '' } = useParams();
+  // Set by the join page after a quick selfie: how many photos were linked.
+  const linkedPhotos = (useLocation().state as { linkedPhotos?: number } | null)?.linkedPhotos;
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as TabId) || 'photos';
   const { group, members, guests, viewerContext, isAdmin } = useGroupData(groupId);
@@ -75,6 +87,7 @@ export default function GroupDetails() {
         }
         actions={isAdmin && <Button variant="secondary" onClick={() => setParams({ tab: 'settings' })}>{t.groups.settings}</Button>}
       />
+      {linkedPhotos !== undefined && <div className="mb-5"><SuccessBanner>{t.face.saved(linkedPhotos)}</SuccessBanner></div>}
       {g.description && <p className="-mt-3 mb-5 max-w-3xl whitespace-pre-line text-sm text-slate-600">{g.description}</p>}
 
       <div className="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200">
@@ -97,7 +110,7 @@ export default function GroupDetails() {
       {tab === 'members' && (
         <MembersTab groupId={groupId} myRole={g.my_role} members={members.data ?? []} error={members.error} onChanged={() => { void members.reload(); void group.reload(); }} />
       )}
-      {tab === 'invite' && <InviteTab groupId={groupId} token={g.invite_token} isAdmin={isAdmin} onReset={() => void group.reload()} />}
+      {tab === 'invite' && <InviteTab groupId={groupId} groupName={g.name} token={g.invite_token} isAdmin={isAdmin} onReset={() => void group.reload()} />}
       {tab === 'settings' && isAdmin && <SettingsTab groupId={groupId} myRole={g.my_role} initial={g} onSaved={() => void group.reload()} />}
     </div>
   );
@@ -115,7 +128,13 @@ function PhotosTab({
   context: NonNullable<ReturnType<typeof useGroupData>['viewerContext']>;
   onChanged: () => void;
 }) {
-  const [filter, setFilter] = useState<PhotoFilter>('all');
+  const [filter, setFilterState] = useState<PhotoFilter>('all');
+  const selection = useSelection<PhotoRow>();
+  const { profile } = useAuth();
+  const setFilter = (f: PhotoFilter) => {
+    selection.clear();
+    setFilterState(f);
+  };
   const list = usePaged<PhotoRow>((page) => Photo.listByGroup(groupId, filter, page), [groupId, filter], PAGE_SIZE);
   const photos = list.items;
   const [viewIndex, setViewIndex] = useState<number | null>(null);
@@ -127,6 +146,43 @@ function PhotosTab({
   const { t } = useI18n();
 
   const pending = useAsync(() => Photo.listUnprocessed(groupId, 500), [groupId]);
+
+  // What was new when I opened the photos; then mark it all seen.
+  const [news] = useState(() => getActivity().byGroup.get(groupId) ?? null);
+  useEffect(() => {
+    void markGroupSeen(groupId);
+  }, [groupId]);
+  const background = useGroupQueue(groupId);
+
+  // Background face scans: patch finished photos in place (badges, thumbnails)
+  // in small batches, then reload everything once the group's queue is empty
+  // (filters like "I'm in" depend on the new tags).
+  const finishedIds = useRef(new Set<UUID>());
+  const patchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { replaceWhere } = list;
+  const flushPatches = async () => {
+    patchTimer.current = null;
+    const ids = [...finishedIds.current];
+    finishedIds.current.clear();
+    const res = await Photo.getMany(ids);
+    if (!res.data) return;
+    const fresh = new Map(res.data.map((p) => [p.id, p]));
+    replaceWhere((p) => fresh.get(p.id));
+  };
+  useQueueEvents(groupId, (e) => {
+    if (e.type === 'group-idle') {
+      if (patchTimer.current) clearTimeout(patchTimer.current);
+      patchTimer.current = null;
+      finishedIds.current.clear();
+      refresh();
+      return;
+    }
+    finishedIds.current.add(e.photoId);
+    patchTimer.current ??= setTimeout(() => void flushPatches(), 1500);
+  });
+  useEffect(() => () => {
+    if (patchTimer.current) clearTimeout(patchTimer.current);
+  }, []);
 
   useEffect(() => () => scanAbort.current?.abort(), []);
 
@@ -159,18 +215,20 @@ function PhotosTab({
     refresh();
   };
 
-  const pendingCount = pending.data?.length ?? 0;
+  // Photos queued in this tab's background run aren't "pending work" for the user.
+  const pendingCount = background ? 0 : pending.data?.length ?? 0;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        {/* Chips scroll sideways on phones instead of wrapping into several rows. */}
+        <div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 sm:pb-0">
           {[...FILTERS, ...(context.myRole === 'member' ? [] : ADMIN_FILTERS)].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
               className={cn(
-                'rounded-full px-3.5 py-1.5 text-sm font-medium transition',
+                'shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition',
                 filter === f ? 'bg-teal-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400',
               )}
             >
@@ -178,18 +236,33 @@ function PhotosTab({
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          {photos.length > 0 && (
+            <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => selection.start()}>
+              <CheckSquare size={16} /> {t.select.start}
+            </Button>
+          )}
           {filter !== 'removal_requests' && (
             <DownloadPhotosButton
               key={filter}
+              className="flex-1 sm:flex-none"
               label={t.download.groupButton[filter]}
               zipName={t.download.groupZip(groupName, filter)}
               load={() => collectAllPages((page) => Photo.listByGroup(groupId, filter, page))}
             />
           )}
-          <Button onClick={() => setUploadOpen(true)}><Upload size={16} /> {t.photos.upload}</Button>
+          <Button className="flex-1 sm:flex-none" onClick={() => setUploadOpen(true)}><Upload size={16} /> {t.photos.upload}</Button>
         </div>
       </div>
+
+      {news && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-teal-100 bg-teal-50/60">
+          <p className="text-sm font-medium text-teal-900">{t.activity.line(news.new_photos, news.new_photos_of_me)}</p>
+          {news.new_photos_of_me > 0 && filter !== 'mine' && (
+            <Button variant="secondary" onClick={() => setFilter('mine')}>{t.activity.showMine}</Button>
+          )}
+        </Card>
+      )}
 
       {pendingCount > 0 && (
         <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-100 bg-amber-50/60">
@@ -202,6 +275,17 @@ function PhotosTab({
           ) : (
             <Button variant="secondary" onClick={() => void runScan()}><RefreshCw size={15} /> {t.photos.scanNow}</Button>
           )}
+        </Card>
+      )}
+      {background && (
+        <Card className="space-y-2 border-teal-100 bg-teal-50/60">
+          <div className="flex items-center gap-2 text-sm text-teal-900">
+            <ScanFace size={18} className="animate-pulse" />
+            {t.photos.backgroundScanning(background.done, background.total, background.faces)}
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-teal-100">
+            <div className="h-full bg-teal-500 transition-all" style={{ width: `${background.total ? (background.done / background.total) * 100 : 0}%` }} />
+          </div>
         </Card>
       )}
       {scan && (
@@ -222,12 +306,8 @@ function PhotosTab({
         </EmptyState>
       ) : (
         <>
-          <PhotoGrid photos={photos} onOpen={(_, i) => setViewIndex(i)} />
-          {list.hasMore && (
-            <div className="flex justify-center">
-              <Button variant="secondary" loading={list.loadingMore} onClick={() => void list.loadMore()}>{t.common.loadMore}</Button>
-            </div>
-          )}
+          <PhotoGrid photos={photos} onOpen={(_, i) => setViewIndex(i)} selection={selection} />
+          <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={() => void list.loadMore()} />
         </>
       )}
 
@@ -247,8 +327,19 @@ function PhotosTab({
         }}
       />
 
+      {filter === 'mine' && profile?.face_enrolled_at && <PossibleMatches key={groupId} groupId={groupId} onConfirmed={refresh} />}
+
+      <SelectionBar selection={selection} visible={photos} zipName={t.download.selectedZip(groupName)} />
+
       <Modal open={uploadOpen} onClose={() => setUploadOpen(false)} title={t.photos.uploadTitle}>
-        <UploadPanel groupId={groupId} onUploaded={refresh} />
+        <UploadPanel
+          groupId={groupId}
+          onUploaded={({ failed }) => {
+            refresh();
+            // Keep the dialog open only when something needs the user's attention.
+            if (failed === 0) setUploadOpen(false);
+          }}
+        />
       </Modal>
     </div>
   );
@@ -387,9 +478,22 @@ function MembersTab({
 }
 
 // =============================================================================
-function InviteTab({ groupId, token, isAdmin, onReset }: { groupId: UUID; token: string; isAdmin: boolean; onReset: () => void }) {
+function InviteTab({
+  groupId,
+  groupName,
+  token,
+  isAdmin,
+  onReset,
+}: {
+  groupId: UUID;
+  groupName: string;
+  token: string;
+  isAdmin: boolean;
+  onReset: () => void;
+}) {
   const url = Group.inviteUrl(token);
   const { t } = useI18n();
+  const [mode, setMode] = useState<'link' | 'qr'>('link');
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -416,23 +520,47 @@ function InviteTab({ groupId, token, isAdmin, onReset }: { groupId: UUID; token:
   return (
     <Card className="max-w-2xl space-y-4">
       <p className="text-sm text-slate-600">{t.invite.body}</p>
+      {/* Inside the app the page origin is https://localhost: links would lead nowhere. */}
+      {isNativeApp && !HAS_PUBLIC_APP_URL && <ErrorBanner error={t.invite.noPublicUrl} />}
       <ErrorBanner error={error} />
-      <div className="flex gap-2">
-        <input readOnly dir="ltr" value={url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
-        <Button onClick={() => void copy()}><Copy size={16} /> {copied ? t.invite.copied : t.invite.copy}</Button>
+      <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+        {(['link', 'qr'] as const).map((m) => (
+          <button
+            key={m}
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={cn(
+              'flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium transition',
+              mode === m ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-900',
+            )}
+          >
+            {m === 'link' ? <Link2 size={16} /> : <QrCode size={16} />} {t.invite.modes[m]}
+          </button>
+        ))}
       </div>
-      <div className="flex flex-wrap gap-2">
-        {'share' in navigator && (
-          <Button variant="secondary" onClick={() => void navigator.share({ title: t.invite.shareTitle, url }).catch(() => {})}>
-            <Share2 size={16} /> {t.invite.share}
-          </Button>
-        )}
-        {isAdmin && (
-          <Button variant="ghost" loading={busy} onClick={() => void reset()}>
-            <RefreshCw size={16} /> {t.invite.reset}
-          </Button>
-        )}
-      </div>
+      {mode === 'qr' ? (
+        <InviteQr url={url} groupName={groupName} />
+      ) : (
+        <>
+        <div className="flex gap-2">
+          <input readOnly dir="ltr" value={url} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm" />
+          <Button onClick={() => void copy()}><Copy size={16} /> {copied ? t.invite.copied : t.invite.copy}</Button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {'share' in navigator && (
+            <Button variant="secondary" onClick={() => void navigator.share({ title: t.invite.shareTitle, url }).catch(() => {})}>
+              <Share2 size={16} /> {t.invite.share}
+            </Button>
+          )}
+        </div>
+        </>
+      )}
+      {isAdmin && (
+        <Button variant="ghost" loading={busy} onClick={() => void reset()}>
+          <RefreshCw size={16} /> {t.invite.reset}
+        </Button>
+      )}
     </Card>
   );
 }
@@ -466,6 +594,7 @@ function SettingsTab({
 
   return (
     <div className="max-w-xl space-y-6">
+      <PlanCard groupId={groupId} />
       <Card>
         {saved && <div className="mb-4"><SuccessBanner>{t.common.saved}</SuccessBanner></div>}
         <GroupForm

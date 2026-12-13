@@ -1,9 +1,13 @@
 // src/components/Layout.tsx — app shell for authenticated pages
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Home, Images, LogOut, Menu, ScanFace, Upload, User as UserIcon, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useBackHandler } from '@/hooks/useBackHandler';
+import { useActivity } from '@/hooks/useActivity';
+import { startActivityPolling } from '@/lib/activity';
 import { Avatar, cn } from '@/components/ui';
+import Logo from '@/components/Logo';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const NAV = [
@@ -19,6 +23,20 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  useBackHandler(mobileOpen, () => setMobileOpen(false));
+  // Layout only renders for signed-in users: poll "what's new" while it's mounted.
+  useEffect(() => startActivityPolling(), []);
+  const activity = useActivity();
+  const badgeFor = (key: (typeof NAV)[number]['key']) => (key === 'groups' ? activity.total : 0);
+  const badge = (n: number, className: string) =>
+    n > 0 && (
+      <span
+        className={cn('min-w-5 rounded-full bg-red-500 px-1.5 text-center text-[11px] font-bold leading-5 text-white', className)}
+        aria-label={t.activity.badgeLabel(n)}
+      >
+        {n > 99 ? '99+' : n}
+      </span>
+    );
   const name = profile?.full_name || user?.email || '';
 
   const handleSignOut = async () => {
@@ -42,7 +60,8 @@ export default function Layout({ children }: { children: ReactNode }) {
           }
         >
           <item.icon size={19} />
-          {t.nav[item.key]}
+          <span className="flex-1">{t.nav[item.key]}</span>
+          {badge(badgeFor(item.key), '')}
         </NavLink>
       ))}
     </nav>
@@ -75,11 +94,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     </div>
   );
 
-  const logo = (
-    <span className="text-2xl font-bold text-slate-900" dir="ltr">
-      Face<span className="text-teal-500">O</span>
-    </span>
-  );
+  const logo = <Logo />;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -90,8 +105,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         {footer}
       </aside>
 
-      {/* Mobile top bar + drawer */}
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+      {/* Mobile top bar + drawer (account actions); main navigation is the bottom bar. */}
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
         {logo}
         <button onClick={() => setMobileOpen((o) => !o)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={t.common.menu}>
           {mobileOpen ? <X size={22} /> : <Menu size={22} />}
@@ -106,9 +121,39 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main className="p-4 md:ms-64 md:p-8">
+      <main className="p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:ms-64 md:p-8">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+
+      {/* Phone bottom bar: primary navigation within reach of the thumb. */}
+      <nav
+        aria-label={t.common.menu}
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {NAV.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) =>
+              cn(
+                'flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+                isActive ? 'text-teal-700' : 'text-slate-500',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span className={cn('relative flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-teal-50')}>
+                  <item.icon size={21} />
+                  {badge(badgeFor(item.key), 'absolute -top-1 end-0.5')}
+                </span>
+                {t.nav.short[item.key]}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 }
