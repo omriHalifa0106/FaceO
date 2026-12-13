@@ -143,7 +143,7 @@ npm run dev                 # http://localhost:5173
 VITE_SUPABASE_URL=https://<ref>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon public key>
 VITE_R2_PUBLIC_URL=https://<your-public-bucket-domain>   # same as R2_PUBLIC_URL
-VITE_PUBLIC_APP_URL=https://faceo.example.com             # deployed site; invite links + auth e-mails
+VITE_PUBLIC_APP_URL=https://faceo-photos.pages.dev        # deployed site; invite links + auth e-mails
 ```
 
 `VITE_PUBLIC_APP_URL` is optional for the web (links fall back to the page's
@@ -161,6 +161,60 @@ fallback to `index.html`).
 3. Filter **I'm in** shows your photos; **People** shows a folder per person.
 4. Open the invite link in another browser, register a second user, enroll a face,
    join → their earlier guest faces now show under their name.
+
+## Deploy the web app (Cloudflare Pages)
+
+The site is static (`client/dist/`), so any static host works. These steps use
+Cloudflare Pages, next to the R2 bucket. The address is free:
+`https://<project-name>.pages.dev` (the examples use `faceo-photos`; the
+name must be free on pages.dev, so check the address Cloudflare shows when
+you create the project).
+
+**1. Create the project** — Cloudflare dashboard → *Workers & Pages* → *Create*
+→ *Pages* → *Connect to Git* → pick this repository.
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Framework preset | None (or Vite) |
+| Root directory | `client` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+
+**2. Environment variables** (*Settings → Variables and Secrets*, for Production
+and Preview). They are baked into the build, so redeploy after changing them.
+
+| Name | Value |
+|---|---|
+| `NODE_VERSION` | `22` |
+| `VITE_SUPABASE_URL` | same as `client/.env` |
+| `VITE_SUPABASE_ANON_KEY` | same as `client/.env` |
+| `VITE_R2_PUBLIC_URL` | same as `client/.env` |
+| `VITE_GOOGLE_API_KEY` | same as `client/.env` (optional: Drive import) |
+| `VITE_PUBLIC_APP_URL` | `https://faceo-photos.pages.dev` |
+
+**3. Allow the new address** (replace with your real address):
+
+* Supabase → *Authentication → URL Configuration*: **Site URL**
+  `https://faceo-photos.pages.dev`, and add `https://faceo-photos.pages.dev/**`
+  to **Redirect URLs** (sign-in and password e-mails link there).
+* R2 bucket CORS (setup step 2.4): add `"https://faceo-photos.pages.dev"` to `AllowedOrigins`.
+* Edge Function secret `ALLOWED_ORIGINS` (setup step 3): append
+  `,https://faceo-photos.pages.dev`.
+* Google Cloud API key, if restricted by website: allow
+  `https://faceo-photos.pages.dev/*` (and `https://localhost/*` for the Android app).
+
+**4. Set the same `VITE_PUBLIC_APP_URL` in `client/.env`** and rebuild the
+Android app, so invite links made in the app point at the site.
+
+Notes:
+
+* Every push to `main` deploys; other branches get preview URLs.
+* Deep links such as `/groups/<id>` work on refresh because the build has no
+  `404.html`: Pages then serves `index.html` for unknown paths (single-page
+  app mode). Don't add a `404.html` to `public/`.
+* `client/public/_headers` sets security headers and long caching for hashed
+  bundles, face models and WASM.
 
 ## Android app
 

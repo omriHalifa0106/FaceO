@@ -1,0 +1,18 @@
+# Cloudflare Pages response headers (copied to dist/ by Vite).
+# https://developers.cloudflare.com/pages/configuration/headers/
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
+# Vite's hashed bundles never change under the same name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Face model weights + TF.js WASM: big, unhashed, change only on upgrades.
+/models/*
+  Cache-Control: public, max-age=604800
+/wasm/*
+  Cache-Control: public, max-age=604800
