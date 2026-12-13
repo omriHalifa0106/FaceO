@@ -97,6 +97,7 @@ export interface PhotoInsert {
   size_bytes: number;
   width?: number | null;
   height?: number | null;
+  source_ref?: string | null;
   taken_at?: string | null;
 }
 

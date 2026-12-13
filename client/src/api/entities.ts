@@ -414,6 +414,24 @@ export const Photo = {
     }, 'Could not load photos');
   },
 
+  /** Which of these source refs (e.g. 'drive:<id>') the group already has. */
+  existingSourceRefs(groupId: UUID, refs: string[]): Promise<Result<Set<string>>> {
+    return attempt(async () => {
+      const found = new Set<string>();
+      // Chunked: the refs travel in the request URL.
+      for (let i = 0; i < refs.length; i += 100) {
+        const { data, error } = await supabase
+          .from('photos')
+          .select('source_ref')
+          .eq('group_id', groupId)
+          .in('source_ref', refs.slice(i, i + 100));
+        if (error) throw error;
+        for (const row of data ?? []) if (row.source_ref) found.add(row.source_ref as string);
+      }
+      return found;
+    }, 'Could not check for already imported photos');
+  },
+
   /** Insert the DB row for a file that is already in R2 (see lib/storage.ts). */
   create(row: PhotoInsert): Promise<Result<PhotoRow>> {
     return attempt(async () => {

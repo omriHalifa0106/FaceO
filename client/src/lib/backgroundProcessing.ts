@@ -79,7 +79,19 @@ async function drain() {
 }
 
 /** Queue one photo for thumbnail + (unless skipFaces) face detection. */
+/**
+ * Blobs that live only in memory (downloaded imports, unlike a device File,
+ * which the browser reads from disk) are kept for at most this many waiting
+ * jobs. Past that, the job re-downloads the photo from R2 when its turn comes,
+ * so importing a big folder can't fill the phone's memory.
+ */
+const MAX_HELD_BLOBS = 20;
+
 export function enqueuePhoto(photo: QueuedPhoto, file?: Blob, opts: { skipFaces?: boolean } = {}) {
+  if (file && !(file instanceof File)) {
+    const held = queue.filter((j) => j.file && !(j.file instanceof File)).length;
+    if (held >= MAX_HELD_BLOBS) file = undefined;
+  }
   queue.push({ photo, file, skipFaces: !!opts.skipFaces });
   const state = groups.get(photo.group_id) ?? { done: 0, total: 0, failed: 0, faces: 0 };
   state.total++;

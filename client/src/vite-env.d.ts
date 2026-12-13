@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_R2_PUBLIC_URL: string;
   /** Deployed web address for invite links and auth emails (required for the native app build). */
   readonly VITE_PUBLIC_APP_URL?: string;
+  /** Google API key for importing publicly shared Drive links (Drive API only). Optional: no key = feature hidden. */
+  readonly VITE_GOOGLE_API_KEY?: string;
 }
 
 interface ImportMeta {

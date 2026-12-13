@@ -1,7 +1,7 @@
 // src/components/UploadPanel.tsx — multi-file upload with per-file progress + face scan
 import { useRef, useState, type DragEvent } from 'react';
 import { CheckCircle2, ImagePlus, Loader2, ScanFace, XCircle } from 'lucide-react';
-import { ACCEPTED_IMAGE_TYPES, uploadPhotos, type UploadProgress } from '@/lib/storage';
+import { ACCEPTED_IMAGE_TYPES, fileSource, uploadPhotos, type UploadProgress } from '@/lib/storage';
 import { enqueuePhoto } from '@/lib/backgroundProcessing';
 import { Button, cn } from '@/components/ui';
 import type { UUID } from '@/types';
@@ -27,9 +27,9 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true);
-    setItems(files.map((file, index) => ({ index, file, stage: 'queued', percent: 0 })));
+    setItems(files.map((file, index) => ({ index, name: file.name, stage: 'queued', percent: 0 })));
 
-    const results = await uploadPhotos(groupId, files, {
+    const results = await uploadPhotos(groupId, files.map(fileSource), {
       signal: controller.signal,
       onProgress: (p) => setItems((prev) => prev.map((it) => (it.index === p.index ? p : it))),
       // Thumbnail + face scan run in the app-wide background queue, so the
@@ -120,7 +120,7 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between gap-2">
-                    <span className="truncate text-slate-700">{it.file.name}</span>
+                    <span className="truncate text-slate-700">{it.name}</span>
                     <span className={cn('shrink-0 text-xs', it.stage === 'error' ? 'text-red-600' : 'text-slate-500')}>
                       {it.stage === 'uploading' ? `${it.percent}%` : t.upload.stages[it.stage]}
                     </span>
