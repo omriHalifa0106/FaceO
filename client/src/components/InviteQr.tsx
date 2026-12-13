@@ -6,6 +6,7 @@ import { Download, Maximize2, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import { isNativeApp, saveImageToGallery } from '@/lib/native';
 import { useBackHandler } from '@/hooks/useBackHandler';
+import Logo from '@/components/Logo';
 import { Button, ErrorBanner, SuccessBanner } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -84,9 +85,7 @@ export default function InviteQr({ url, groupName }: { url: string; groupName: s
         >
           <p className="text-center text-2xl font-bold text-slate-900">{t.invite.qrScanToJoin(groupName)}</p>
           {code('w-[min(85vw,70vh)] [&>svg]:h-auto [&>svg]:w-full')}
-          <p className="text-lg font-bold text-slate-900" dir="ltr">
-            Face<span className="text-teal-500">O</span>
-          </p>
+          <Logo size="sm" />
           <button
             className="absolute end-4 top-[max(1rem,env(safe-area-inset-top))] flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600"
             aria-label={t.common.close}

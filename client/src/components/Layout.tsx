@@ -7,6 +7,7 @@ import { useBackHandler } from '@/hooks/useBackHandler';
 import { useActivity } from '@/hooks/useActivity';
 import { startActivityPolling } from '@/lib/activity';
 import { Avatar, cn } from '@/components/ui';
+import Logo from '@/components/Logo';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const NAV = [
@@ -93,11 +94,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     </div>
   );
 
-  const logo = (
-    <span className="text-2xl font-bold text-slate-900" dir="ltr">
-      Face<span className="text-teal-500">O</span>
-    </span>
-  );
+  const logo = <Logo />;
 
   return (
     <div className="min-h-screen bg-slate-50">
