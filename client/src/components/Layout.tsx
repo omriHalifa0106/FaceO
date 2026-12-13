@@ -112,10 +112,21 @@ export default function Layout({ children }: { children: ReactNode }) {
           {mobileOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
       </header>
+      {/* Drawer sits above the top and bottom bars and has its own header, so nothing
+          is hidden behind them; safe-area padding keeps it clear of the status/nav bars. */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-30 bg-slate-900/40 md:hidden" onClick={() => setMobileOpen(false)}>
-          <aside className="absolute inset-y-0 start-0 flex w-72 flex-col bg-white pt-16" onClick={(e) => e.stopPropagation()}>
-            {nav}
+        <div className="fixed inset-0 z-50 bg-slate-900/40 md:hidden" onClick={() => setMobileOpen(false)}>
+          <aside
+            className="absolute inset-y-0 start-0 flex w-[min(20rem,85vw)] flex-col bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
+              {logo}
+              <button onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={t.common.close}>
+                <X size={22} />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto">{nav}</div>
             {footer}
           </aside>
         </div>
