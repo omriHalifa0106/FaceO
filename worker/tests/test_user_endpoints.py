@@ -131,7 +131,7 @@ def files(n):
 def test_enroll_saves_reference_for_the_user():
     client, s = make()
     res = client.post("/enroll", files=files(3), headers=AUTH)
-    assert res.status_code == 200 and res.json() == {"sample_count": 3}
+    assert res.status_code == 200 and res.json() == {"sample_count": 3, "linked_photos": 0}
     fn, params = s.rpc.calls[0]
     assert fn == "worker_set_face_reference" and params["p_user_id"] == "u1" and len(params["p_embedding"]) == 512
 

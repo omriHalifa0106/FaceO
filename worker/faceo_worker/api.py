@@ -182,10 +182,12 @@ def create_app(
         finally:
             samples.clear()  # nothing biometric outlives the request
         try:
-            s.rpc.call("worker_set_face_reference", p_user_id=uid, p_embedding=embedding, p_sample_count=count)
+            linked = s.rpc.call("worker_set_face_reference", p_user_id=uid, p_embedding=embedding, p_sample_count=count)
         except RpcError as err:
             raise rpc_error(err) from None
-        return {"sample_count": count}
+        # The RPC links the member's guest faces and returns how many photos
+        # (NULL before migration part B).
+        return {"sample_count": count, "linked_photos": int(linked or 0)}
 
     @app.post("/manual-face")
     def manual_face(body: ManualFaceIn, authorization: str | None = Header(default=None)) -> dict:
