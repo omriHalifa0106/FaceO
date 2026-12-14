@@ -1,8 +1,9 @@
 // src/components/PhotoViewer.tsx — full photo with face boxes and tag management
-import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
-import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, Trash2, Undo2, UserMinus, UserX } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 'react';
+import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, RefreshCw, Trash2, Undo2, UserMinus, UserPlus, UserX } from 'lucide-react';
 import { Tag as TagApi, Photo as PhotoApi, PhotoHide } from '@/api/entities';
 import { downloadSinglePhoto } from '@/lib/download';
+import { markFace, requestFaceScan } from '@/lib/faceRecognition';
 import { isNativeApp, saveToGallery } from '@/lib/native';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import { usePhotoDetails } from '@/hooks/usePhotoDetails';
@@ -10,7 +11,12 @@ import { Badge, Button, ErrorBanner, Modal, Spinner, SuccessBanner, cn, formatDa
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { Dict } from '@/i18n/en';
-import type { EventGuest, GroupMember, MemberRole, Photo, TagWithPerson, UUID } from '@/types';
+import type { EventGuest, FaceBox, GroupMember, MemberRole, Photo, TagWithPerson, UUID } from '@/types';
+
+/** Smallest box (fraction of the photo) worth sending; the service also checks pixels. */
+const MIN_MARK_SIZE = 0.02;
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 export interface ViewerContext {
   myUserId: UUID;
@@ -49,6 +55,12 @@ export default function PhotoViewer<P extends Photo>({
   const [notice, setNoticeState] = useState<{ photoId: UUID; text: string } | null>(null);
   const { t: tr, dir } = useI18n();
 
+  // Marking a face by hand: a box drawn on the photo (fractions of its size).
+  // Keyed by photo id, so moving to another photo leaves marking mode.
+  const [marking, setMarking] = useState<{ photoId: UUID; box: FaceBox | null } | null>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
+
   // Tags for this photo (cached; neighbours prefetched) — never the previous photo's.
   const details = usePhotoDetails(photo?.id ?? null, [
     index !== null ? photos[index - 1]?.id : null,
@@ -60,6 +72,7 @@ export default function PhotoViewer<P extends Photo>({
   // Swipe: sideways = previous/next photo, down = close. Ignored for pinch-zoom.
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
+    if (marking) return; // drawing a box, not swiping
     swipeStart.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
   };
   const onTouchEnd = (e: TouchEvent) => {
@@ -116,6 +129,34 @@ export default function PhotoViewer<P extends Photo>({
   const url = r2PublicUrl(photo.storage_key) ?? '';
   const thumbUrl = r2PublicUrl(photo.thumb_key);
   const imageReady = loadedUrl === url;
+  const markMode = marking?.photoId === photo.id ? marking : null;
+  const draft = markMode?.box ?? null;
+  const draftOk = !!draft && draft.w >= MIN_MARK_SIZE && draft.h >= MIN_MARK_SIZE;
+
+  const pointAt = (e: PointerEvent) => {
+    const rect = frameRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return null;
+    return { x: clamp01((e.clientX - rect.left) / rect.width), y: clamp01((e.clientY - rect.top) / rect.height) };
+  };
+  const onMarkDown = (e: PointerEvent<HTMLDivElement>) => {
+    const pt = pointAt(e);
+    if (!pt) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStart.current = pt;
+    setMarking({ photoId: photo.id, box: { x: pt.x, y: pt.y, w: 0, h: 0 } });
+  };
+  const onMarkMove = (e: PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    const pt = start && pointAt(e);
+    if (!start || !pt) return;
+    setMarking({
+      photoId: photo.id,
+      box: { x: Math.min(start.x, pt.x), y: Math.min(start.y, pt.y), w: Math.abs(pt.x - start.x), h: Math.abs(pt.y - start.y) },
+    });
+  };
+  const onMarkUp = () => {
+    dragStart.current = null;
+  };
   const setActionError = (error: AppError | null) => setActionErrorState(error ? { photoId: photo.id, error } : null);
   const setNotice = (text: string | null) => setNoticeState(text ? { photoId: photo.id, text } : null);
   const currentError = actionError?.photoId === photo.id ? actionError.error : null;
@@ -177,6 +218,38 @@ export default function PhotoViewer<P extends Photo>({
     });
   };
 
+  const onSaveMark = () => {
+    if (!draft || !draftOk) return;
+    const box = {
+      x: Math.round(draft.x * 1e4) / 1e4,
+      y: Math.round(draft.y * 1e4) / 1e4,
+      w: Math.round(draft.w * 1e4) / 1e4,
+      h: Math.round(draft.h * 1e4) / 1e4,
+    };
+    void run('mark', async () => {
+      const res = await markFace(photo.id, box);
+      if (!res.error) {
+        setMarking(null);
+        setNotice(res.data.detected ? tr.viewer.markDoneDetected : tr.viewer.markDoneBox);
+      }
+      return res;
+    });
+  };
+
+  const onRetryScan = () =>
+    void run(
+      'retry',
+      async () => {
+        const res = await requestFaceScan(photo.id);
+        if (!res.error) {
+          setNotice(tr.viewer.retryQueued);
+          onChanged('tags', photo.id);
+        }
+        return res;
+      },
+      'none',
+    );
+
   const onDeletePhoto = () => {
     if (!window.confirm(tr.viewer.deleteConfirm)) return;
     void run('delete', () => PhotoApi.remove(photo.id), 'deleted');
@@ -191,7 +264,7 @@ export default function PhotoViewer<P extends Photo>({
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          <div className="relative inline-block">
+          <div ref={frameRef} className="relative inline-block select-none">
             {!imageReady && thumbUrl && (
               <img src={thumbUrl} alt="" className="block h-[70vh] max-h-[70vh] max-w-full object-contain blur-[1px]" />
             )}
@@ -202,6 +275,23 @@ export default function PhotoViewer<P extends Photo>({
               onLoad={() => setLoadedUrl(url)}
               className={cn('block max-h-[70vh] max-w-full', !imageReady && (thumbUrl ? 'hidden' : 'invisible'))}
             />
+            {imageReady && markMode && (
+              <div
+                className="absolute inset-0 z-10 cursor-crosshair touch-none bg-black/20"
+                onPointerDown={onMarkDown}
+                onPointerMove={onMarkMove}
+                onPointerUp={onMarkUp}
+                onPointerCancel={onMarkUp}
+                aria-label={tr.viewer.markHint}
+              >
+                {draft && (
+                  <div
+                    className="absolute rounded-md border-2 border-dashed border-white shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
+                    style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }}
+                  />
+                )}
+              </div>
+            )}
             {imageReady && tagList.map((t) => (
               <div
                 key={t.id}
@@ -236,8 +326,19 @@ export default function PhotoViewer<P extends Photo>({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-slate-900">{tr.viewer.peopleInPhoto}</h3>
-            {photo.face_status !== 'done' ? <Badge tone="amber">{tr.viewer.notScanned}</Badge> : <Badge>{tr.common.faces(tagList.length)}</Badge>}
+            {photo.face_status === 'failed' ? (
+              <Badge tone="amber">{tr.viewer.scanFailed}</Badge>
+            ) : photo.face_status !== 'done' ? (
+              <Badge tone="amber">{tr.viewer.notScanned}</Badge>
+            ) : (
+              <Badge>{tr.common.faces(tagList.length)}</Badge>
+            )}
           </div>
+          {photo.face_status === 'failed' && (
+            <Button variant="secondary" className="w-full" loading={busy === 'retry'} onClick={onRetryScan}>
+              <RefreshCw size={15} /> {tr.viewer.retryScan}
+            </Button>
+          )}
           <ErrorBanner error={details.error || currentError} />
           {currentNotice && <SuccessBanner>{currentNotice}</SuccessBanner>}
           {!details.data && !details.error ? (
@@ -305,6 +406,35 @@ export default function PhotoViewer<P extends Photo>({
               })}
             </ul>
           )}
+
+          {/* A face the detector missed: box it by hand */}
+          {photo.face_status === 'done' && details.data &&
+            (markMode ? (
+              <div className="space-y-2 rounded-xl border border-teal-100 bg-teal-50/60 p-3">
+                <p className="text-sm text-teal-900">{tr.viewer.markHint}</p>
+                <div className="flex gap-2">
+                  <Button className="flex-1" disabled={!draftOk} loading={busy === 'mark'} onClick={onSaveMark}>
+                    {tr.viewer.markSave}
+                  </Button>
+                  <Button variant="secondary" className="flex-1" disabled={busy === 'mark'} onClick={() => setMarking(null)}>
+                    {tr.common.cancel}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="ghost"
+                className="w-full text-sm"
+                disabled={!imageReady}
+                onClick={() => {
+                  setActionError(null);
+                  setNotice(null);
+                  setMarking({ photoId: photo.id, box: null });
+                }}
+              >
+                <UserPlus size={15} /> {tr.viewer.markFace}
+              </Button>
+            ))}
 
           {/* Hide me / removal requests */}
           {myRequest ? (

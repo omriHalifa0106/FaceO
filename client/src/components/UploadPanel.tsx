@@ -1,8 +1,8 @@
-// src/components/UploadPanel.tsx — multi-file upload with per-file progress + face scan
+// src/components/UploadPanel.tsx — multi-file upload with per-file progress.
+// Faces are found on the server after each photo is saved (nothing runs here).
 import { useRef, useState, type DragEvent } from 'react';
-import { CheckCircle2, HardDrive, ImagePlus, Link2, Loader2, ScanFace, XCircle } from 'lucide-react';
+import { CheckCircle2, HardDrive, ImagePlus, Link2, Loader2, XCircle } from 'lucide-react';
 import { ACCEPTED_IMAGE_TYPES, fileSource, uploadPhotos, type UploadProgress, type UploadSource } from '@/lib/storage';
-import { enqueuePhoto } from '@/lib/backgroundProcessing';
 import { HAS_DRIVE_IMPORT } from '@/lib/googleDrive';
 import { Button, cn } from '@/components/ui';
 import DriveImport from '@/components/DriveImport';
@@ -21,7 +21,6 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
   const [items, setItems] = useState<UploadProgress[]>([]);
   const [running, setRunning] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [scanFaces, setScanFaces] = useState(true);
   const [mode, setMode] = useState<'device' | 'drive'>('device');
   const { t, translateError } = useI18n();
 
@@ -35,10 +34,6 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
     const results = await uploadPhotos(groupId, sources, {
       signal: controller.signal,
       onProgress: (p) => setItems((prev) => prev.map((it) => (it.index === p.index ? p : it))),
-      // Thumbnail + face scan run in the app-wide background queue, so the
-      // upload finishes (and the photos show) without waiting for them.
-      // Always render the thumbnail; detect faces only if the box is ticked.
-      afterSave: async (photo, file) => enqueuePhoto(photo, file, { skipFaces: !scanFaces }),
     });
 
     setRunning(false);
@@ -121,10 +116,7 @@ export default function UploadPanel({ groupId, onUploaded }: { groupId: UUID; on
       </div>
       )}
 
-      <label className="flex items-center gap-2 text-sm text-slate-600">
-        <input type="checkbox" checked={scanFaces} disabled={running} onChange={(e) => setScanFaces(e.target.checked)} />
-        <ScanFace size={16} /> {t.upload.scanFaces}
-      </label>
+      <p className="text-xs text-slate-500">{t.upload.serverNote}</p>
 
       {items.length > 0 && (
         <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">

@@ -3,7 +3,7 @@
 // multi-step setup would just be skipped. The full flow stays in Profile.
 import { useRef, useState } from 'react';
 import { Camera, ImagePlus, Loader2 } from 'lucide-react';
-import { enrollMyFace } from '@/lib/faceRecognition';
+import { FACE_CONSENT_VERSION, enrollMyFace } from '@/lib/faceRecognition';
 import { useAuth } from '@/context/AuthContext';
 import FaceConsent from '@/components/FaceConsent';
 import { Button, ErrorBanner } from '@/components/ui';
@@ -18,13 +18,13 @@ export default function QuickSelfie({ onEnrolled }: { onEnrolled: (linkedPhotos:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
 
-  if (!profile?.face_consent_at) return <FaceConsent />;
+  if (!profile?.face_consent_at || profile.face_consent_version !== FACE_CONSENT_VERSION) return <FaceConsent />;
 
   const enroll = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
     setError(null);
-    const res = await enrollMyFace([file]); // the photo stays on the device
+    const res = await enrollMyFace([file]); // only the face profile is kept, not the photo
     setBusy(false);
     if (res.error) return setError(res.error);
     await refreshProfile();

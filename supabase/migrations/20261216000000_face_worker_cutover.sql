@@ -438,6 +438,28 @@ begin
   return public.resolve_guest_tags_v2(p_user_id, null);
 end $$;
 
+-- users.face_enrolled_at means "can be recognised": only a v2 profile counts.
+-- Members whose old profile could not be converted then see the app's usual
+-- "add a selfie" prompts. The row itself stays until they enroll again.
+create or replace function public.sync_face_enrolled()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    update public.users set face_enrolled_at = null where id = old.user_id;
+    return old;
+  end if;
+  update public.users
+     set face_enrolled_at = case when new.embedding_v2 is not null then now() end
+   where id = new.user_id;
+  return new;
+end $$;
+
+update public.users u
+   set face_enrolled_at = null
+ where u.face_enrolled_at is not null
+   and not exists (select 1 from public.user_face_embeddings ufe
+                    where ufe.user_id = u.id and ufe.embedding_v2 is not null);
+
 -- 'none': no profile; 'outdated': made by the old model, enroll again; 'ready'.
 create or replace function public.my_face_profile_status()
 returns text language sql stable security definer set search_path = public as $$

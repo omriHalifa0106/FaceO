@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, QrCode, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
 import { Group, Photo } from '@/api/entities';
-import { processPendingPhotos, type BatchProgress } from '@/lib/guestResolution';
+import { requestFaceScan } from '@/lib/faceRecognition';
 import { useAsync } from '@/hooks/useAsync';
-import { useGroupQueue, useQueueEvents } from '@/hooks/useBackgroundQueue';
+import { useWaitingPhotos } from '@/hooks/useWaitingPhotos';
 import { usePaged } from '@/hooks/usePaged';
 import { useGroupData } from '@/hooks/useGroupData';
 import { useAuth } from '@/context/AuthContext';
@@ -139,84 +139,56 @@ function PhotosTab({
   const photos = list.items;
   const [viewIndex, setViewIndex] = useState<number | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [scan, setScan] = useState<BatchProgress | null>(null);
-  const [scanMessage, setScanMessage] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const [scanError, setScanError] = useState<AppError | null>(null);
-  const scanAbort = useRef<AbortController | null>(null);
   const { t } = useI18n();
-
-  const pending = useAsync(() => Photo.listUnprocessed(groupId, 500), [groupId]);
 
   // What was new when I opened the photos; then mark it all seen.
   const [news] = useState(() => getActivity().byGroup.get(groupId) ?? null);
   useEffect(() => {
     void markGroupSeen(groupId);
   }, [groupId]);
-  const background = useGroupQueue(groupId);
-
-  // Background face scans: patch finished photos in place (badges, thumbnails)
-  // in small batches, then reload everything once the group's queue is empty
+  // The face service works in the background: patch photos it finished in
+  // place (badges, thumbnails), and reload everything once none are left
   // (filters like "I'm in" depend on the new tags).
-  const finishedIds = useRef(new Set<UUID>());
-  const patchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { replaceWhere } = list;
-  const flushPatches = async () => {
-    patchTimer.current = null;
-    const ids = [...finishedIds.current];
-    finishedIds.current.clear();
-    const res = await Photo.getMany(ids);
-    if (!res.data) return;
-    const fresh = new Map(res.data.map((p) => [p.id, p]));
-    replaceWhere((p) => fresh.get(p.id));
-  };
-  useQueueEvents(groupId, (e) => {
-    if (e.type === 'group-idle') {
-      if (patchTimer.current) clearTimeout(patchTimer.current);
-      patchTimer.current = null;
-      finishedIds.current.clear();
-      refresh();
-      return;
-    }
-    finishedIds.current.add(e.photoId);
-    patchTimer.current ??= setTimeout(() => void flushPatches(), 1500);
+  const waiting = useWaitingPhotos(groupId, (ids) => {
+    void Photo.getMany(ids).then((res) => {
+      if (!res.data) return;
+      const fresh = new Map(res.data.map((p) => [p.id, p]));
+      replaceWhere((p) => fresh.get(p.id));
+    });
   });
-  useEffect(() => () => {
-    if (patchTimer.current) clearTimeout(patchTimer.current);
-  }, []);
-
-  useEffect(() => () => scanAbort.current?.abort(), []);
+  const waitingCount = waiting.pending.length;
+  const wasWaiting = useRef(false);
+  useEffect(() => {
+    if (wasWaiting.current && waitingCount === 0) {
+      void list.reload();
+      onChanged();
+    }
+    wasWaiting.current = waitingCount > 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the count changes
+  }, [waitingCount]);
 
   const refresh = () => {
     void list.reload();
-    void pending.reload();
+    void waiting.reload();
     onChanged();
   };
 
-  const runScan = async () => {
-    const controller = new AbortController();
-    scanAbort.current = controller;
+  const retryFailed = async () => {
+    setRetrying(true);
     setScanError(null);
-    setScanMessage(null);
-    const res = await processPendingPhotos(groupId, { onProgress: setScan, signal: controller.signal });
-    setScan(null);
-    if (res.error) setScanError(res.error);
-    else {
-      const { processed, failed } = res.data;
-      const scanned = processed.filter((p) => p.faces !== null);
-      const faces = scanned.reduce((s, p) => s + (p.faces ?? 0), 0);
-      const thumbs = processed.filter((p) => p.thumbnail === 'created').length;
-      const parts = [
-        scanned.length ? t.photos.scanPartScanned(scanned.length, faces) : null,
-        thumbs ? t.photos.scanPartThumbs(thumbs) : null,
-        failed.length ? t.photos.scanPartFailed(failed.length) : null,
-      ].filter((x): x is string => !!x);
-      setScanMessage(t.photos.scanDone(parts));
+    for (const photo of waiting.failed) {
+      const res = await requestFaceScan(photo.id);
+      if (res.error) {
+        setScanError(res.error);
+        break;
+      }
     }
-    refresh();
+    setRetrying(false);
+    void waiting.reload();
   };
-
-  // Photos queued in this tab's background run aren't "pending work" for the user.
-  const pendingCount = background ? 0 : pending.data?.length ?? 0;
 
   return (
     <div className="space-y-5">
@@ -264,37 +236,24 @@ function PhotosTab({
         </Card>
       )}
 
-      {pendingCount > 0 && (
+      {waitingCount > 0 && (
+        <Card className="flex items-center gap-2 border-teal-100 bg-teal-50/60 text-sm text-teal-900">
+          <ScanFace size={18} className="shrink-0 animate-pulse" />
+          {t.photos.findingFaces(waitingCount)}
+        </Card>
+      )}
+      {waiting.failed.length > 0 && (
         <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-100 bg-amber-50/60">
           <div className="flex items-center gap-2 text-sm text-amber-900">
-            <ScanFace size={18} />
-            {scan ? t.photos.scanning(scan.done, scan.total) : t.photos.pending(pendingCount)}
+            <ScanFace size={18} className="shrink-0" />
+            {t.photos.scanFailed(waiting.failed.length)}
           </div>
-          {scan ? (
-            <Button variant="secondary" onClick={() => scanAbort.current?.abort()}>{t.photos.stop}</Button>
-          ) : (
-            <Button variant="secondary" onClick={() => void runScan()}><RefreshCw size={15} /> {t.photos.scanNow}</Button>
-          )}
+          <Button variant="secondary" loading={retrying} onClick={() => void retryFailed()}>
+            <RefreshCw size={15} /> {t.photos.tryAgain}
+          </Button>
         </Card>
-      )}
-      {background && (
-        <Card className="space-y-2 border-teal-100 bg-teal-50/60">
-          <div className="flex items-center gap-2 text-sm text-teal-900">
-            <ScanFace size={18} className="animate-pulse" />
-            {t.photos.backgroundScanning(background.done, background.total, background.faces)}
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-teal-100">
-            <div className="h-full bg-teal-500 transition-all" style={{ width: `${background.total ? (background.done / background.total) * 100 : 0}%` }} />
-          </div>
-        </Card>
-      )}
-      {scan && (
-        <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-          <div className="h-full bg-teal-500 transition-all" style={{ width: `${scan.total ? (scan.done / scan.total) * 100 : 0}%` }} />
-        </div>
       )}
       <ErrorBanner error={scanError || list.error} onRetry={list.error ? () => void list.reload() : undefined} />
-      {scanMessage && <SuccessBanner>{scanMessage}</SuccessBanner>}
 
       {list.loading && photos.length === 0 ? (
         <Spinner />
@@ -323,7 +282,7 @@ function PhotosTab({
             setViewIndex(null);
           }
           onChanged();
-          void pending.reload();
+          void waiting.reload();
         }}
       />
 

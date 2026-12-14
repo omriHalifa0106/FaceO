@@ -26,7 +26,7 @@ export interface SignUpInput {
 export interface AuthContextValue {
   session: Session | null;
   user: AuthUser | null;
-  /** Row from public.users. Contains NO face embedding — see lib/faceRecognition.ts. */
+  /** Row from public.users. Contains NO face data (face profiles live in the database only). */
   profile: Profile | null;
   isLoadingAuth: boolean;
   isAuthenticated: boolean;

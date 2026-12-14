@@ -381,14 +381,14 @@ export const Photo = {
     }, 'Could not load recent photos');
   },
 
-  /** Photos that still need face scanning (pending/failed) or a thumbnail. */
+  /** Photos the face service hasn't finished (pending, or failed and waiting for a retry). */
   listUnprocessed(groupId: UUID, limit = 200): Promise<Result<PhotoRow[]>> {
     return attempt(async () => {
       const { data, error } = await supabase
         .from('photos')
         .select(PHOTO_COLUMNS)
         .eq('group_id', groupId)
-        .or('face_status.neq.done,thumb_key.is.null')
+        .neq('face_status', 'done')
         .order('created_at')
         .limit(limit);
       if (error) throw error;

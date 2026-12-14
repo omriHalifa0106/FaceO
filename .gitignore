@@ -27,7 +27,7 @@ dist-ssr
 .env.*
 !.env.example
 
-# Face-api weights are copied from node_modules at install time
+# Left over from the old in-browser face models (no longer used)
 client/public/models/
 client/public/wasm/
 

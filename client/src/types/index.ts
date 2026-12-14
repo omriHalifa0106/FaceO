@@ -146,7 +146,7 @@ export interface PossibleMatch {
   photo_id: UUID;
   group_id: UUID;
   box: FaceBox;
-  /** L2 distance to the user's closest reference (0.5 = auto-tag threshold). */
+  /** Cosine distance to the user's closest reference (0.6 = auto-tag threshold). */
   distance: number;
   storage_key: string;
   thumb_key: string | null;

@@ -58,9 +58,9 @@ export interface UploadProgress {
 export interface UploadOptions {
   onProgress?: (p: UploadProgress) => void;
   /**
-   * Runs after the photo row exists, with the original bytes still in memory
-   * (used to detect faces and render the thumbnail without downloading again).
-   * Errors here do not fail the upload.
+   * Runs after the photo row exists, with the original bytes still in memory.
+   * Errors here do not fail the upload. (Faces and the grid thumbnail are made
+   * on the server, so the app passes nothing here today.)
    */
   afterSave?: (photo: Photo, file: Blob) => Promise<void>;
   signal?: AbortSignal;
@@ -257,29 +257,12 @@ export async function uploadPhotos(groupId: UUID, sources: UploadSource[], opts:
     );
   }
 
-  // Uploads are finished; wait for the queued face/thumbnail processing.
+  // Uploads are finished; wait for any afterSave work.
   await Promise.all(processing);
 
   // Anything still queued was cancelled.
   states.filter((s) => s.stage === 'queued').forEach((s) => failItem(s, { message: 'Upload cancelled', code: 'ABORTED' }));
   return states;
-}
-
-/**
- * Upload a photo's grid thumbnail (JPEG) next to the original and record it.
- * The key is derived server-side from the photo, never chosen by the client.
- */
-export async function uploadThumbnail(photoId: UUID, thumbnail: Blob): Promise<string> {
-  const { data, error } = await supabase.functions.invoke('r2-presign', {
-    body: { action: 'thumb', photoId, size: thumbnail.size },
-  });
-  if (error) throw await functionError(error);
-  const target = data?.upload as PresignedUpload | undefined;
-  if (!target) throw new Error('Upload service returned an unexpected response');
-  await putToR2(target, thumbnail, () => {});
-  const { data: key, error: rpcError } = await supabase.rpc('set_photo_thumb', { p_photo_id: photoId });
-  if (rpcError) throw rpcError;
-  return key as string;
 }
 
 /** Upload a profile picture and point the profile at it. */

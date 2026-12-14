@@ -14,11 +14,14 @@ import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { PossibleMatch, UUID } from '@/types';
 
-/** Sensitivity levels -> max face distance (auto-tagging stops at 0.5; the server caps at 0.65). */
+/**
+ * Sensitivity levels -> max cosine distance. Automatic tagging stops at 0.6
+ * (face_match_threshold_v2); the server caps suggestions at 0.7.
+ */
 const LEVELS = [
   { id: 'off', max: 0 },
-  { id: 'more', max: 0.56 },
-  { id: 'max', max: 0.62 },
+  { id: 'more', max: 0.65 },
+  { id: 'max', max: 0.7 },
 ] as const;
 type Level = (typeof LEVELS)[number]['id'];
 

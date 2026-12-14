@@ -1,15 +1,17 @@
 // src/components/FaceEnrollment.tsx — capture 1-3 selfies (camera or files) and enroll.
-// Images never leave the device: only the computed 128-number descriptor is saved.
+// The selfies go to the face service, which keeps only the numeric face
+// profile (the images themselves are not stored).
 import { useEffect, useRef, useState } from 'react';
 import { Camera, ImagePlus, ScanFace, Trash2, X } from 'lucide-react';
-import { enrollMyFace, withdrawFaceConsent } from '@/lib/faceRecognition';
+import { FACE_CONSENT_VERSION, MAX_ENROLL_SAMPLES, enrollMyFace, getFaceProfileStatus, withdrawFaceConsent } from '@/lib/faceRecognition';
+import { useAsync } from '@/hooks/useAsync';
 import FaceConsent from '@/components/FaceConsent';
 import { useAuth } from '@/context/AuthContext';
 import { Button, ErrorBanner, SuccessBanner, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
 
-const MAX_SAMPLES = 3;
+const MAX_SAMPLES = MAX_ENROLL_SAMPLES;
 
 interface Sample {
   id: number;
@@ -29,6 +31,8 @@ export default function FaceEnrollment() {
   const { t } = useI18n();
   const [error, setError] = useState<AppError | string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  // 'outdated': a profile from the old in-browser model that could not be converted.
+  const status = useAsync(() => getFaceProfileStatus(), [profile?.face_enrolled_at]);
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -127,14 +131,18 @@ export default function FaceEnrollment() {
     }
   };
 
-  // Explicit, informed consent is required before any biometric processing.
-  if (!profile?.face_consent_at) return <FaceConsent />;
+  // Explicit, informed consent is required before any biometric processing,
+  // and again when what we do with faces changed (FACE_CONSENT_VERSION).
+  if (!profile?.face_consent_at || profile.face_consent_version !== FACE_CONSENT_VERSION) return <FaceConsent />;
 
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
         <ScanFace className="mt-0.5 shrink-0 text-teal-600" />
         <div className="text-sm text-slate-600">
+          {status.data === 'outdated' && !profile?.face_enrolled_at && (
+            <p className="mb-1 font-medium text-amber-800">{t.face.outdated}</p>
+          )}
           {profile?.face_enrolled_at ? (
             <p>
               <span className="font-semibold text-teal-700">{t.face.active}</span> {t.face.activeRest}
