@@ -200,6 +200,7 @@ and Preview). They are baked into the build, so redeploy after changing them.
 | `VITE_R2_PUBLIC_URL` | same as `client/.env` |
 | `VITE_GOOGLE_API_KEY` | same as `client/.env` (optional: Drive import) |
 | `VITE_PUBLIC_APP_URL` | `https://faceo-photos.pages.dev` |
+| `VITE_FACE_WORKER_URL` | the face worker's Modal address (see `worker/README.md`) |
 
 **3. Allow the new address** (replace with your real address):
 
