@@ -34,3 +34,6 @@ client/public/wasm/
 # Supabase CLI local state
 supabase/.temp/
 supabase/.branches/
+
+# Database backups (contain user data)
+*.dump

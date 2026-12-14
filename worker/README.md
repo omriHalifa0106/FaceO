@@ -55,6 +55,12 @@ FACEO_DRY_RUN=1                                  # read-only: nothing is written
 photos from R2 without writing anything (with `FACEO_DRY_RUN=1` only
 `R2_PUBLIC_URL` is needed).
 
+`python -m faceo_worker.local_server` serves the same API on
+http://localhost:8000 and drains the queue every 5 seconds (a hosted database
+can't wake a worker on localhost). Point the app at it with
+`VITE_FACE_WORKER_URL=http://localhost:8000` in `client/.env.local`, and add
+`http://localhost:5173` to `ALLOWED_ORIGINS`.
+
 ## Deploy (Modal)
 
 ```bash
