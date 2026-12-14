@@ -260,7 +260,8 @@ export default function PhotoViewer<P extends Photo>({
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
         {/* Photo with face boxes */}
         <div
-          className="relative -mx-5 -mt-5 flex touch-pan-y items-center justify-center bg-slate-900 sm:mx-0 sm:mt-0 sm:rounded-xl"
+          // lg: don't stretch to the (possibly long) faces list, and stay in view while it scrolls
+          className="relative -mx-5 -mt-5 flex touch-pan-y items-center justify-center bg-slate-900 sm:mx-0 sm:mt-0 sm:rounded-xl lg:sticky lg:top-0 lg:self-start"
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >

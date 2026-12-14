@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from faceo_worker.detect import ROTATIONS, Face, _unrotate_points, merge_faces
+from faceo_worker.detect import ROTATIONS, TURNED_MIN_SCORE, Face, _unrotate_points, add_turned_faces, merge_faces
 from faceo_worker.embed import ARCFACE_TEMPLATE, ALIGNED_SIZE, _umeyama, align_face
 from faceo_worker.storage import thumb_key_for
 
@@ -46,3 +46,20 @@ def test_align_face_output_shape():
 def test_thumb_key_matches_sql():
     assert thumb_key_for("groups/g/abc.jpeg") == "groups/g/abc.thumb.jpg"
     assert thumb_key_for("groups/g/abc.webp") == "groups/g/abc.thumb.jpg"
+
+
+def _face(x, y, side, score):
+    return Face(box=np.array([x, y, side, side], np.float32), landmarks=np.zeros((5, 2), np.float32), score=score)
+
+
+def test_add_turned_faces_keeps_main_faces_and_adds_confident_new_ones():
+    main = [_face(0, 0, 100, 0.9)]
+    others = [
+        _face(10, 10, 90, 0.99),  # the same face seen in another rotation: main pass wins
+        _face(300, 300, 100, TURNED_MIN_SCORE + 0.05),  # a face turned another way: added
+        _face(600, 0, 100, TURNED_MIN_SCORE - 0.05),  # not confident enough
+        _face(900, 0, 10, 0.99),  # too small
+    ]
+    out = add_turned_faces(main, others, min_face_side=24)
+    assert [f.box[0] for f in out] == [0, 300]
+    assert out[0].score == 0.9

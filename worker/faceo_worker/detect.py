@@ -34,6 +34,9 @@ REGION_PADDING = 0.6
 ORIENT_SIDE = 640
 # Another rotation must beat the upright one by this much (sum of face scores).
 ORIENT_MARGIN = 0.1
+# A face found only in another rotation than the photo's: stricter than
+# MIN_SCORE, since rotated copies give the odd false hit.
+TURNED_MIN_SCORE = 0.85
 
 # cv2.rotate codes, and the angle (clockwise) each one turns the image by.
 ROTATIONS = {
@@ -81,6 +84,25 @@ def merge_faces(faces: list[Face], overlap: float = 0.5) -> list[Face]:
     return kept
 
 
+def add_turned_faces(faces: list[Face], others: list[Face], min_face_side: int) -> list[Face]:
+    """Add faces that only another rotation found confidently.
+
+    One photo can hold faces turned different ways (a circle selfie, someone
+    lying down): the photo's main rotation misses those. Faces already found
+    keep priority (full-resolution pass); a newcomer needs TURNED_MIN_SCORE
+    and must not overlap any kept face.
+    """
+    kept = list(faces)
+    for f in sorted(others, key=lambda f: f.score, reverse=True):
+        if len(kept) >= MAX_FACES:
+            break
+        if f.score < TURNED_MIN_SCORE or min(f.box[2], f.box[3]) < min_face_side:
+            continue
+        if all(_iou_smaller(f.box, k.box) <= 0.5 for k in kept):
+            kept.append(f)
+    return kept
+
+
 def _unrotate_points(pts: np.ndarray, rotation: int, width: int, height: int) -> np.ndarray:
     """Map points from an image rotated clockwise by `rotation` back to the original (width x height)."""
     x, y = pts[:, 0], pts[:, 1]
@@ -122,35 +144,52 @@ class Detector:
         faces = [f for f in merge_faces(found) if f.score >= self.min_score and min(f.box[2], f.box[3]) >= self.min_face_side]
         return faces[:MAX_FACES], len(sides)
 
-    def _orientation(self, bgr: np.ndarray) -> tuple[int, int]:
+    def _orientation(self, bgr: np.ndarray) -> tuple[int, int, dict[int, list[Face]]]:
         """Pick the rotation whose quick (ORIENT_SIDE) pass finds the most confident faces.
 
         A face seen sideways or upside down still produces detections, but with
         lower scores and misplaced landmarks (so useless embeddings): comparing
         orientations beats "rotate only when nothing was found".
+
+        Also returns each rotation's confident faces, in `bgr` pixel
+        coordinates, so faces turned differently from the rest can be added.
         """
         h, w = bgr.shape[:2]
         scale = min(1.0, ORIENT_SIDE / max(h, w))
         small = bgr if scale == 1 else cv2.resize(bgr, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
+        sh, sw = small.shape[:2]
         best_rotation, best_total = 0, 0.0
+        by_rotation: dict[int, list[Face]] = {}
         for rotation in (0, *ROTATIONS):
             img = small if rotation == 0 else cv2.rotate(small, ROTATIONS[rotation])
-            total = float(sum(r[14] for r in self._run(img) if r[14] >= self.min_score))
+            rows = [r for r in self._run(img) if r[14] >= self.min_score]
+            faces = []
+            for r in rows:
+                f = Face(box=r[0:4].astype(np.float32), landmarks=r[4:14].reshape(5, 2).astype(np.float32), score=float(r[14]))
+                _unrotate_face(f, rotation, sw, sh)
+                f.box, f.landmarks = (f.box / scale).astype(np.float32), (f.landmarks / scale).astype(np.float32)
+                faces.append(f)
+            by_rotation[rotation] = faces
+            total = float(sum(r[14] for r in rows))
             if total > best_total + ORIENT_MARGIN:  # ties keep the upright photo
                 best_rotation, best_total = rotation, total
-        return best_rotation, 1 + len(ROTATIONS)
+        return best_rotation, 1 + len(ROTATIONS), by_rotation
 
     def detect(self, bgr: np.ndarray, try_rotations: bool = True) -> DetectResult:
-        rotation, passes = self._orientation(bgr) if try_rotations else (0, 0)
+        if not try_rotations:
+            faces, n = self._scan(bgr)
+            return DetectResult(faces, 0, n)
+
+        rotation, passes, by_rotation = self._orientation(bgr)
+        h, w = bgr.shape[:2]
         if rotation == 0:
             faces, n = self._scan(bgr)
-            return DetectResult(faces, 0, passes + n)
-
-        h, w = bgr.shape[:2]
-        faces, n = self._scan(cv2.rotate(bgr, ROTATIONS[rotation]))
-        for f in faces:
-            _unrotate_face(f, rotation, w, h)
-        return DetectResult(faces, rotation, passes + n)
+        else:
+            faces, n = self._scan(cv2.rotate(bgr, ROTATIONS[rotation]))
+            for f in faces:
+                _unrotate_face(f, rotation, w, h)
+        others = [f for r, fs in by_rotation.items() if r != rotation for f in fs]
+        return DetectResult(add_turned_faces(faces, others, self.min_face_side), rotation, passes + n)
 
     def detect_in_region(self, bgr: np.ndarray, box: np.ndarray, min_score: float = REGION_MIN_SCORE) -> Face | None:
         """Find the face a person boxed by hand (box: x, y, w, h in pixels of `bgr`).
