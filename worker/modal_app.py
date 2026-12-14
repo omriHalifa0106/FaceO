@@ -24,7 +24,8 @@ image = (
     .env({"FACEO_MODEL_DIR": "/models", "FACEO_THREADS": "4"})
     # copy=True: the next build step imports the package to bake the models into the image
     .add_local_python_source("faceo_worker", copy=True)
-    .run_commands("python -m faceo_worker.models")
+    # The package is copied to /root, which build steps don't run from
+    .run_commands("cd /root && python -m faceo_worker.models")
 )
 
 app = modal.App("faceo-face-worker", image=image, secrets=[modal.Secret.from_name("faceo-worker")])
