@@ -21,9 +21,15 @@ app ── upload ──▶ photos row (face_status = pending)
                     │ pg_cron every 5 min: only if photos have waited > 1 min
 worker ── worker_claim_photos (lease) → R2 GET → detect (4 rotations)
        ── thumbnail to R2 if missing → worker_ingest_photo_v2 (matching in SQL)
+       ── dHash + sharpness → worker_set_photo_quality (near-duplicates, "best first")
 app ── POST /enroll (selfies, user JWT)      → worker_set_face_reference
 app ── POST /manual-face (box, user JWT)     → worker_add_manual_face
 ```
+
+Near-duplicates: photos of one group whose 64-bit dHash differs by ≤ 6 bits and
+that were taken within 5 minutes form a set; the sharpest is the leader and the
+others get `dup_of` (migration `20261220000000_photo_duplicates.sql`). A failure
+there only logs a warning, so the worker can be deployed before the migration.
 
 A photo is tried at most 3 times (`face_worker_max_attempts()`), then it is
 `failed` until a member taps "Try again" (`request_face_scan`).

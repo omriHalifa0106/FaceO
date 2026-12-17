@@ -207,7 +207,11 @@ function thumbKeyFor(storageKey: string): string {
   return storageKey.replace(/\.[A-Za-z0-9]+$/, "") + ".thumb.jpg";
 }
 
-async function handleThumb(supabase: SupabaseClient, body: Record<string, unknown>) {
+// Thumbnails are written by the face worker now; only app versions from before
+// it still ask for this. Whoever may overwrite the thumbnail decides what every
+// member sees in the grid, so it is limited to the photo's uploader and group
+// admins (seeing the photo is not enough).
+async function handleThumb(supabase: SupabaseClient, userId: string, body: Record<string, unknown>) {
   const photoId = String(body.photoId ?? "");
   if (!UUID_RE.test(photoId)) throw new HttpError(400, "photoId is required");
   const size = Number(body.size);
@@ -216,9 +220,18 @@ async function handleThumb(supabase: SupabaseClient, body: Record<string, unknow
   }
 
   // RLS: only members of the photo's group can see the row.
-  const { data, error } = await supabase.from("photos").select("storage_key").eq("id", photoId).maybeSingle();
+  const { data, error } = await supabase
+    .from("photos")
+    .select("storage_key, group_id, uploaded_by")
+    .eq("id", photoId)
+    .maybeSingle();
   if (error) throw new Error(`Photo lookup failed: ${error.message}`);
   if (!data) throw new HttpError(404, "Photo not found");
+  if (data.uploaded_by !== userId) {
+    const { data: isAdmin, error: adminError } = await supabase.rpc("is_group_admin", { p_group_id: data.group_id });
+    if (adminError) throw new Error(`Permission check failed: ${adminError.message}`);
+    if (isAdmin !== true) throw new HttpError(403, "Only the uploader or a group admin can change this thumbnail");
+  }
 
   const key = thumbKeyFor(data.storage_key);
   return {
@@ -291,7 +304,7 @@ Deno.serve(async (req) => {
       case "upload":
         return json(req, 200, await handleUpload(supabase, user.id, body));
       case "thumb":
-        return json(req, 200, await handleThumb(supabase, body));
+        return json(req, 200, await handleThumb(supabase, user.id, body));
       case "delete":
         return json(req, 200, await handleDelete(supabase, body));
       default:

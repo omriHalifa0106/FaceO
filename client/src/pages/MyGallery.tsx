@@ -13,8 +13,9 @@ import LoadMore from '@/components/LoadMore';
 import PossibleMatches from '@/components/PossibleMatches';
 import GuestAccountHint from '@/components/GuestAccountHint';
 import { useSelection } from '@/hooks/useSelection';
+import { useStoredFlag } from '@/hooks/useStoredFlag';
 import { collectAllPages } from '@/lib/download';
-import { Button, EmptyState, ErrorBanner, PageHeader, Spinner, SuccessBanner } from '@/components/ui';
+import { Button, EmptyState, ErrorBanner, PageHeader, Spinner, SuccessBanner, cn } from '@/components/ui';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import type { AppError } from '@/lib/result';
 import { useBackHandler } from '@/hooks/useBackHandler';
@@ -25,7 +26,8 @@ const PAGE_SIZE = 60;
 export default function MyGallery() {
   const { profile, isGuest } = useAuth();
   const { t } = useI18n();
-  const list = usePaged<PhotoWithGroup>((page) => Photo.listMine(page), [], PAGE_SIZE);
+  const [best, setBest] = useStoredFlag('faceo.gallery.bestFirst');
+  const list = usePaged<PhotoWithGroup>((page) => Photo.listMine(page, { best }), [best], PAGE_SIZE);
   const photos = list.items;
   const [preview, setPreview] = useState<string | null>(null);
   useBackHandler(!!preview, () => setPreview(null));
@@ -80,6 +82,26 @@ export default function MyGallery() {
         </div>
       )}
       {isGuest && <div className="mb-5"><GuestAccountHint /></div>}
+      {photos.length > 1 && (
+        <div className="mb-4 flex gap-2" role="group" aria-label={t.gallery.sortLabel}>
+          {([false, true] as const).map((b) => (
+            <button
+              key={String(b)}
+              onClick={() => {
+                selection.clear();
+                setBest(b);
+              }}
+              aria-pressed={best === b}
+              className={cn(
+                'rounded-full px-4 py-2 text-sm font-medium transition',
+                best === b ? 'bg-teal-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400',
+              )}
+            >
+              {b ? t.gallery.sortBest : t.gallery.sortRecent}
+            </button>
+          ))}
+        </div>
+      )}
       <ErrorBanner error={error || list.error} />
       {message && <div className="mb-4"><SuccessBanner>{message}</SuccessBanner></div>}
 
