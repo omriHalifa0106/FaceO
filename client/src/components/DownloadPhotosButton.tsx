@@ -8,6 +8,7 @@ import { useDownloadDialog } from '@/hooks/useDownloadDialog';
 import { isNativeApp } from '@/lib/native';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button, ErrorBanner, Modal, SuccessBanner } from '@/components/ui';
+import GuestSavePrompt from '@/components/GuestSavePrompt';
 import type { Result } from '@/lib/result';
 
 export function DownloadDialog({ dialog }: { dialog: ReturnType<typeof useDownloadDialog> }) {
@@ -95,6 +96,8 @@ export function DownloadDialog({ dialog }: { dialog: ReturnType<typeof useDownlo
 
         {state.step === 'finished' &&
           (state.tone === 'ok' ? <SuccessBanner>{state.message}</SuccessBanner> : <p className="text-sm text-slate-600">{state.message}</p>)}
+        {/* A guest just saved photos: the moment to offer keeping them in an account. */}
+        {state.step === 'finished' && state.tone === 'ok' && <GuestSavePrompt />}
         {state.step === 'error' && <ErrorBanner error={state.error} />}
       </div>
     </Modal>
