@@ -23,6 +23,8 @@ export const he: Dict = {
     name: 'שם',
     guest: 'אורח',
     member: 'חבר',
+    guestUser: 'אורח/ת (ללא חשבון)',
+    noAccount: 'ללא חשבון',
     unknown: 'לא ידוע',
     you: 'את/ה',
     me: 'אני',
@@ -109,6 +111,11 @@ export const he: Dict = {
     exit: 'יציאה מהמצגת',
   },
 
+  saveNudge: {
+    body: 'נשמר במכשיר הזה. שמירת חשבון תשאיר אצלך את כל תמונות האירוע, בכל מכשיר.',
+    button: 'שמירת החשבון',
+  },
+
   saveAccount: {
     title: 'שמירת התמונות שלך',
     body: 'את/ה אורח/ת: התמונות שלך שמורות רק במכשיר הזה. שמירת חשבון תשאיר אותן אצלך בכל מכשיר. שום דבר לא הולך לאיבוד.',
@@ -180,6 +187,7 @@ export const he: Dict = {
       no_faces: 'בלי אנשים',
       removal_requests: 'בקשות הסרה',
     },
+    hideSimilar: 'הסתר תמונות דומות (נשארת החדה ביותר)',
     upload: 'העלאה',
     uploadTitle: 'העלאת תמונות',
     findingFaces: (n) =>
@@ -384,6 +392,9 @@ export const he: Dict = {
     title: 'התמונות שלי',
     subtitle: 'כל התמונות, מכל הקבוצות שלך, שבהן זוהית.',
     searchAgain: 'חפש/י שוב',
+    sortLabel: 'מיון',
+    sortRecent: 'החדשות ביותר',
+    sortBest: 'הטובות ביותר קודם',
     notSetUpTitle: 'זיהוי הפנים לא מוגדר',
     notSetUpLink: 'הוסף/י סלפי',
     notSetUpRest: 'כדי ש-FaceO יוכל לזהות אותך.',

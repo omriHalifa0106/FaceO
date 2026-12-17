@@ -22,6 +22,8 @@ export const en = {
     name: 'Name',
     guest: 'Guest',
     member: 'Member',
+    guestUser: 'Guest (no account)',
+    noAccount: 'No account',
     unknown: 'Unknown',
     you: 'you',
     me: 'me',
@@ -109,6 +111,11 @@ export const en = {
     exit: 'Exit slideshow',
   },
 
+  saveNudge: {
+    body: 'Saved to this device. Save your account to keep all your event photos, on any device.',
+    button: 'Save my account',
+  },
+
   saveAccount: {
     title: 'Save your photos',
     body: 'You are a guest: your photos stay on this device only. Save an account to keep them, on any device. Nothing you have is lost.',
@@ -180,6 +187,7 @@ export const en = {
       no_faces: 'No people',
       removal_requests: 'Removal requests',
     },
+    hideSimilar: 'Hide similar shots (keep the sharpest)',
     upload: 'Upload',
     uploadTitle: 'Upload photos',
     findingFaces: (n: number) =>
@@ -384,6 +392,9 @@ export const en = {
     title: 'Photos of me',
     subtitle: 'Every photo, across all your groups, in which you were recognised.',
     searchAgain: 'Search again',
+    sortLabel: 'Sort',
+    sortRecent: 'Newest',
+    sortBest: 'Best first',
     notSetUpTitle: "Face recognition isn't set up",
     notSetUpLink: 'Add a selfie',
     notSetUpRest: 'so FaceO can recognise you.',

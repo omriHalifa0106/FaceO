@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, Monitor, QrCode, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
-import { Group, Photo } from '@/api/entities';
+import { DEDUPABLE_FILTERS, Group, Photo } from '@/api/entities';
 import { requestFaceScan } from '@/lib/faceRecognition';
 import { useAsync } from '@/hooks/useAsync';
 import { useWaitingPhotos } from '@/hooks/useWaitingPhotos';
@@ -23,13 +23,15 @@ import PlanCard from '@/components/PlanCard';
 import { HAS_PUBLIC_APP_URL } from '@/lib/appUrl';
 import { isNativeApp } from '@/lib/native';
 import { useSelection } from '@/hooks/useSelection';
+import { useStoredFlag } from '@/hooks/useStoredFlag';
 import { getActivity, markGroupSeen } from '@/lib/activity';
 import { collectAllPages } from '@/lib/download';
 import { GroupForm } from '@/pages/Groups';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, Modal, PageHeader, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
-import type { MemberRole, Photo as PhotoRow, PhotoFilter, UUID } from '@/types';
+import type { GroupPerson, MemberRole, Photo as PhotoRow, PhotoFilter, UUID } from '@/types';
+import { memberName } from '@/lib/people';
 
 const PAGE_SIZE = 60;
 const TABS = [
@@ -138,7 +140,14 @@ function PhotosTab({
     selection.clear();
     setFilterState(f);
   };
-  const list = usePaged<PhotoRow>((page) => Photo.listByGroup(groupId, filter, page), [groupId, filter], PAGE_SIZE);
+  const [hideSimilarPref, setHideSimilar] = useStoredFlag('faceo.hideSimilar');
+  const canDedupe = DEDUPABLE_FILTERS.includes(filter);
+  const hideSimilar = hideSimilarPref && canDedupe;
+  const list = usePaged<PhotoRow>(
+    (page) => Photo.listByGroup(groupId, filter, page, { hideSimilar }),
+    [groupId, filter, hideSimilar],
+    PAGE_SIZE,
+  );
   const photos = list.items;
   const [viewIndex, setViewIndex] = useState<number | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -219,11 +228,11 @@ function PhotosTab({
           )}
           {filter !== 'removal_requests' && (
             <DownloadPhotosButton
-              key={filter}
+              key={`${filter}-${hideSimilar}`}
               className="flex-1 sm:flex-none"
               label={t.download.groupButton[filter]}
               zipName={t.download.groupZip(groupName, filter)}
-              load={() => collectAllPages((page) => Photo.listByGroup(groupId, filter, page))}
+              load={() => collectAllPages((page) => Photo.listByGroup(groupId, filter, page, { hideSimilar }))}
             />
           )}
           {!context.isGuest && (
@@ -231,6 +240,21 @@ function PhotosTab({
           )}
         </div>
       </div>
+
+      {canDedupe && (
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-600">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-teal-600"
+            checked={hideSimilarPref}
+            onChange={(e) => {
+              selection.clear();
+              setHideSimilar(e.target.checked);
+            }}
+          />
+          {t.photos.hideSimilar}
+        </label>
+      )}
 
       {context.isGuest && <GuestAccountHint groupId={groupId} />}
 
@@ -315,10 +339,12 @@ function PhotosTab({
 function PeopleTab({ groupId }: { groupId: UUID }) {
   const people = useAsync(() => Group.people(groupId), [groupId]);
   const { t } = useI18n();
-  // Unnamed guests come from SQL as "Guest N"; render them in the UI language.
-  const displayName = (name: string) => {
-    const m = name.match(/^Guest (\d+)$/);
-    return m ? t.common.guestName(Number(m[1])) : name;
+  // Unnamed event guests come from SQL as "Guest N"; render them in the UI
+  // language. A member with no name comes back as null.
+  const displayName = (p: GroupPerson) => {
+    if (!p.name) return memberName({ full_name: '', is_guest: p.is_guest }, t);
+    const m = p.name.match(/^Guest (\d+)$/);
+    return m ? t.common.guestName(Number(m[1])) : p.name;
   };
   if (people.loading) return <Spinner />;
   return (
@@ -337,15 +363,16 @@ function PeopleTab({ groupId }: { groupId: UUID }) {
               className="flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition hover:bg-white hover:shadow-sm"
             >
               {p.kind === 'member' && p.avatar_key ? (
-                <Avatar name={displayName(p.name)} avatarKey={p.avatar_key} size={96} />
+                <Avatar name={displayName(p)} avatarKey={p.avatar_key} size={96} />
               ) : (
-                <FaceThumb storageKey={p.sample_storage_key} thumbKey={p.sample_thumb_key} box={p.sample_box} size={96} alt={displayName(p.name)} className="rounded-full" />
+                <FaceThumb storageKey={p.sample_storage_key} thumbKey={p.sample_thumb_key} box={p.sample_box} size={96} alt={displayName(p)} className="rounded-full" />
               )}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-800">{displayName(p.name)}</p>
+                <p className="truncate text-sm font-semibold text-slate-800">{displayName(p)}</p>
                 <p className="text-xs text-slate-500">{t.common.photos(p.photo_count)}</p>
               </div>
               {p.kind === 'guest' && <Badge tone="amber">{t.people.guestBadge}</Badge>}
+              {p.kind === 'member' && p.is_guest && <Badge>{t.common.noAccount}</Badge>}
             </Link>
           ))}
         </div>
@@ -390,12 +417,15 @@ function MembersTab({
       <Card className="divide-y divide-slate-100 p-0">
         {members.map((m) => {
           const isMe = m.user_id === user?.id;
-          const name = m.user?.full_name || t.common.member;
+          const name = memberName(m.user, t);
           return (
             <div key={m.user_id} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <Avatar name={name} avatarKey={m.user?.avatar_key} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-slate-900">{name}{isMe && ` (${t.common.you})`}</p>
+                <p className="flex items-center gap-2 truncate text-sm font-medium text-slate-900">
+                  <span className="truncate">{name}{isMe && ` (${t.common.you})`}</span>
+                  {m.user?.is_guest && <Badge>{t.common.noAccount}</Badge>}
+                </p>
                 <p className="text-xs text-slate-500">
                   {t.members.joined(formatDate(m.joined_at))} · {m.user?.face_enrolled_at ? t.members.faceOn : t.members.faceOff}
                 </p>

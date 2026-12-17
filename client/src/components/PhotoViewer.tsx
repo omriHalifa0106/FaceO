@@ -9,6 +9,8 @@ import { r2PublicUrl } from '@/lib/supabaseClient';
 import { usePhotoDetails } from '@/hooks/usePhotoDetails';
 import { Badge, Button, ErrorBanner, Modal, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
+import GuestSavePrompt from '@/components/GuestSavePrompt';
+import { memberName } from '@/lib/people';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { Dict } from '@/i18n/en';
 import type { EventGuest, FaceBox, GroupMember, MemberRole, Photo, TagWithPerson, UUID } from '@/types';
@@ -28,7 +30,7 @@ export interface ViewerContext {
 }
 
 function personLabel(tag: TagWithPerson, tr: Dict): string {
-  if (tag.user) return tag.user.full_name || tr.common.member;
+  if (tag.user) return memberName(tag.user, tr);
   if (tag.guest) return tag.guest.display_name || tr.common.guestName(tag.guest.guest_number);
   return tr.common.unknown;
 }
@@ -53,6 +55,8 @@ export default function PhotoViewer<P extends Photo>({
   const open = photo !== null;
   const [hoverTag, setHoverTag] = useState<UUID | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // Last photo saved to the device from here: a guest then sees "save your account".
+  const [savedPhotoId, setSavedPhotoId] = useState<UUID | null>(null);
   const [actionError, setActionErrorState] = useState<{ photoId: UUID; error: AppError } | null>(null);
   const [notice, setNoticeState] = useState<{ photoId: UUID; text: string } | null>(null);
   const { t: tr, dir } = useI18n();
@@ -378,7 +382,7 @@ export default function PhotoViewer<P extends Photo>({
                             .filter((m) => m.user_id === t.user_id || !taggedUserIds.has(m.user_id))
                             .map((m) => (
                               <option key={m.user_id} value={`u:${m.user_id}`}>
-                                {m.user?.full_name || tr.common.member}
+                                {memberName(m.user, tr)}
                                 {m.user_id === context.myUserId ? ` (${tr.common.me})` : ''}
                               </option>
                             ))}
@@ -497,10 +501,17 @@ export default function PhotoViewer<P extends Photo>({
                   isNativeApp
                     ? async () => {
                         const res = await saveToGallery([photo]);
-                        if (!res.error) setNotice(tr.download.savedToGallery(1, 0));
+                        if (!res.error) {
+                          setNotice(tr.download.savedToGallery(1, 0));
+                          setSavedPhotoId(photo.id);
+                        }
                         return res;
                       }
-                    : () => downloadSinglePhoto(photo),
+                    : async () => {
+                        const res = await downloadSinglePhoto(photo);
+                        if (!res.error) setSavedPhotoId(photo.id);
+                        return res;
+                      },
                   'none',
                 )
               }
@@ -513,6 +524,7 @@ export default function PhotoViewer<P extends Photo>({
               </Button>
             )}
           </div>
+          {savedPhotoId === photo.id && <GuestSavePrompt />}
         </div>
       </div>
     </Modal>

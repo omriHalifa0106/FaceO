@@ -12,6 +12,7 @@ from PIL import Image, ImageOps
 from .detect import Detector, Face
 from .embed import ARCFACE_TEMPLATE, ALIGNED_SIZE, Embedder, align_face, cosine_distance
 from .models import AURAFACE, YUNET, ensure_model
+from .quality import dhash64, quality_score, small_gray
 
 # Longest side kept for analysis; phone originals (4000 px+) gain nothing beyond this.
 MAX_ANALYSIS_SIDE = 2560
@@ -36,6 +37,9 @@ class Analysis:
     rotation: int
     thumbnail: bytes | None
     timings: dict = field(default_factory=dict)
+    # Near-duplicate hash (signed int64) and 0..1 quality; see quality.py
+    phash: int | None = None
+    quality: float | None = None
 
 
 def load_image(data: bytes) -> Image.Image:
@@ -116,6 +120,8 @@ class Pipeline:
         t3 = time.perf_counter()
 
         thumb = make_thumbnail(img) if thumbnail else None
+        gray = small_gray(img)
+        phash, quality = dhash64(gray), quality_score(gray)
         t4 = time.perf_counter()
 
         faces = []
@@ -135,6 +141,8 @@ class Pipeline:
             faces=faces,
             rotation=det.rotation,
             thumbnail=thumb,
+            phash=phash,
+            quality=quality,
             timings={
                 "decode": t1 - t0,
                 "detect": t2 - t1,

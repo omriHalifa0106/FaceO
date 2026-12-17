@@ -34,10 +34,10 @@ import type {
 
 /** Explicit profile columns — keeps any future sensitive column out of the app context. */
 export const PROFILE_COLUMNS =
-  'id, full_name, phone, avatar_key, face_enrolled_at, face_consent_at, face_consent_version, created_at, updated_at';
+  'id, full_name, phone, avatar_key, face_enrolled_at, face_consent_at, face_consent_version, is_guest, created_at, updated_at';
 const GROUP_COLUMNS = 'id, name, description, kind, event_date, location, invite_token, created_by, created_at, updated_at';
 const PHOTO_COLUMNS =
-  'id, group_id, uploaded_by, storage_key, thumb_key, mime_type, size_bytes, width, height, taken_at, face_status, face_count, has_faces, processed_at, created_at';
+  'id, group_id, uploaded_by, storage_key, thumb_key, mime_type, size_bytes, width, height, taken_at, face_status, face_count, has_faces, processed_at, quality, dup_of, created_at';
 const TAG_COLUMNS = 'id, photo_id, group_id, user_id, guest_id, box, det_score, match_distance, source, created_at';
 
 export interface Page {
@@ -213,7 +213,7 @@ export const Group = {
     return attempt(async () => {
       const { data, error } = await supabase
         .from('group_members')
-        .select('group_id, user_id, role, joined_at, user:users(id, full_name, avatar_key, face_enrolled_at)')
+        .select('group_id, user_id, role, joined_at, user:users(id, full_name, avatar_key, face_enrolled_at, is_guest)')
         .eq('group_id', groupId)
         .order('joined_at');
       if (error) throw error;
@@ -300,8 +300,17 @@ export const Group = {
 // =============================================================================
 // Photo
 // =============================================================================
+/** Filters that show everyone's photos, where hiding near-duplicates is safe. Person filters
+ *  never hide them: the better shot of a burst may be the one I'm not recognised in. */
+export const DEDUPABLE_FILTERS: PhotoFilter[] = ['all', 'no_faces'];
+
 export const Photo = {
-  listByGroup(groupId: UUID, filter: PhotoFilter = 'all', page?: Page): Promise<Result<PhotoRow[]>> {
+  listByGroup(
+    groupId: UUID,
+    filter: PhotoFilter = 'all',
+    page?: Page,
+    opts: { hideSimilar?: boolean } = {},
+  ): Promise<Result<PhotoRow[]>> {
     return attempt(async () => {
       const [from, to] = range(page);
       if (filter === 'mine' || filter === 'with_others') {
@@ -331,6 +340,7 @@ export const Photo = {
 
       let q = supabase.from('photos').select(PHOTO_COLUMNS).eq('group_id', groupId);
       if (filter === 'no_faces') q = q.eq('face_status', 'done').eq('face_count', 0);
+      if (opts.hideSimilar) q = q.is('dup_of', null);
       const { data, error } = await q.order('created_at', { ascending: false }).range(from, to);
       if (error) throw error;
       return (data ?? []) as PhotoRow[];
@@ -352,17 +362,18 @@ export const Photo = {
     }, 'Could not load photos');
   },
 
-  /** Every photo, in all my groups, in which I was recognised. */
-  listMine(page?: Page): Promise<Result<PhotoWithGroup[]>> {
+  /** Every photo, in all my groups, in which I was recognised. `best`: sharpest first
+   *  (photos without a score last, newest first among equals). */
+  listMine(page?: Page, opts: { best?: boolean } = {}): Promise<Result<PhotoWithGroup[]>> {
     return attempt(async () => {
       const uid = await currentUserId();
       const [from, to] = range(page);
-      const { data, error } = await supabase
+      let q = supabase
         .from('photos')
         .select(`${PHOTO_COLUMNS}, group:groups(id, name), match:tags!inner(user_id)`)
-        .eq('match.user_id', uid)
-        .order('created_at', { ascending: false })
-        .range(from, to);
+        .eq('match.user_id', uid);
+      if (opts.best) q = q.order('quality', { ascending: false, nullsFirst: false });
+      const { data, error } = await q.order('created_at', { ascending: false }).order('id').range(from, to);
       if (error) throw error;
       return stripKey<PhotoWithGroup>((data ?? []) as unknown as RowWith<PhotoWithGroup>[], 'match');
     }, 'Could not load your photos');
@@ -514,7 +525,7 @@ export const Tag = {
         .from('tags')
         // tags has two FKs to users (user_id, assigned_by): name the one we mean.
         .select(
-          `${TAG_COLUMNS}, user:users!tags_user_id_fkey(id, full_name, avatar_key), guest:event_guests(id, guest_number, display_name)`,
+          `${TAG_COLUMNS}, user:users!tags_user_id_fkey(id, full_name, avatar_key, is_guest), guest:event_guests(id, guest_number, display_name)`,
         )
         .eq('photo_id', photoId)
         .order('created_at');
