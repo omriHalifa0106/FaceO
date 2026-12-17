@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import LanguageSwitcher from '@/i18n/LanguageSwitcher';
 import Logo from '@/components/Logo';
+import LegalLinks from '@/components/LegalLinks';
 
 export default function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
@@ -15,8 +16,9 @@ export default function AuthShell({ title, subtitle, children }: { title: string
           {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
           <div className="mt-6">{children}</div>
         </div>
-        <div className="mt-4 flex justify-center">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4">
           <LanguageSwitcher />
+          <LegalLinks />
         </div>
       </div>
     </div>

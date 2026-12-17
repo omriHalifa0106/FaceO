@@ -1,6 +1,7 @@
 // src/components/FaceConsent.tsx — explicit, informed consent before any
 // biometric processing (the DB refuses to store a face without it).
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { giveFaceConsent } from '@/lib/faceRecognition';
 import { useAuth } from '@/context/AuthContext';
@@ -39,6 +40,9 @@ export default function FaceConsent({ className }: { className?: string }) {
               <li key={point}>{point}</li>
             ))}
           </ul>
+          <Link to="/privacy" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-medium text-teal-800 underline underline-offset-2">
+            {t.face.consentMore}
+          </Link>
         </div>
       </div>
       <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700">

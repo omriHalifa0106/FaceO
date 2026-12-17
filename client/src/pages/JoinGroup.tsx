@@ -13,6 +13,7 @@ import { useAsync } from '@/hooks/useAsync';
 import AuthShell from '@/components/AuthShell';
 import { useCaptcha } from '@/components/Captcha';
 import GoogleButton from '@/components/GoogleButton';
+import LegalNote from '@/components/LegalAgreement';
 import QuickSelfie from '@/components/QuickSelfie';
 import { Button, ErrorBanner, Field, Input, Spinner, formatDate } from '@/components/ui';
 import { rememberGuestInvite } from '@/lib/guestInvite';
@@ -123,6 +124,7 @@ export default function JoinGroup() {
           </Button>
         </form>
         <p className="mt-3 text-xs text-slate-500">{t.guest.privacyNote}</p>
+        <LegalNote className="mt-2 text-xs text-slate-600" />
         <div className="mt-6 border-t border-slate-100 pt-4">
           <GoogleButton
             label={t.auth.continueWithGoogle}

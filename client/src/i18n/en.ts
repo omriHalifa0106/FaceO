@@ -81,6 +81,40 @@ export const en = {
     savePassword: 'Save password',
   },
 
+  legal: {
+    privacy: 'Privacy',
+    terms: 'Terms',
+    privacyLong: 'Privacy Policy',
+    termsLong: 'Terms of Use',
+    navLabel: 'Legal',
+    back: 'Back',
+    home: 'FaceO home',
+    lastUpdated: 'Last updated:',
+    tbd: (key: string) =>
+      `[To be decided: ${({
+        operator: 'service operator',
+        contactEmail: 'contact e-mail',
+        lastUpdated: 'date',
+        retention: 'retention period',
+        minAge: 'minimum age',
+        governingLaw: 'governing law',
+        pricing: 'plans and prices',
+      } as Record<string, string>)[key] ?? key}]`,
+    iAgree: 'I have read and agree to the ',
+    iAgreeAnd: ' and the ',
+    byContinuing: 'By continuing you agree to the ',
+    byContinuingAnd: ' and the ',
+    end: '.',
+    mustAgree: 'To create an account, agree to the Terms of Use and the Privacy Policy.',
+    summaryTitle: 'What happens to my photos and face data?',
+    summaryPoints: [
+      'Everyone in a group can see and download the photos uploaded to it.',
+      'Faces in uploaded photos become numeric signatures, used only to group photos by person. They are never shown to anyone.',
+      'Your own face profile is created only with your consent. Selfies are deleted right after processing, and you can withdraw at any time in your profile.',
+      'You can delete your photos and groups. Retention, account deletion and contact details are in the Privacy Policy.',
+    ],
+  },
+
   join: {
     invalidTitle: 'Invite link not valid',
     invalidBody: 'This link is invalid or was reset by the group admin. Ask them for a new one.',
@@ -453,6 +487,7 @@ export const en = {
       'You can also remove yourself from any single photo with "Hide me".',
     ],
     consentCheckbox: 'I agree that FaceO processes my face signature for recognising me in group photos, as described above.',
+    consentMore: 'Read the full Privacy Policy',
     consentButton: 'I agree, continue',
   },
 

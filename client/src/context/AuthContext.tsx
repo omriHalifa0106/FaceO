@@ -22,6 +22,8 @@ export interface SignUpInput {
   fullName: string;
   phone?: string;
   captchaToken?: string;
+  /** LEGAL_VERSION of the Terms + Privacy the person agreed to. */
+  acceptedLegalVersion: string;
 }
 
 export interface AuthContextValue {
@@ -140,14 +142,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res;
   }, []);
 
-  const signUp = useCallback<AuthContextValue['signUp']>(async ({ email, password, fullName, phone, captchaToken }) => {
+  const signUp = useCallback<AuthContextValue['signUp']>(async ({ email, password, fullName, phone, captchaToken, acceptedLegalVersion }) => {
     setAuthError(null);
     const res = await attempt(async () => {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
-          data: { full_name: fullName.trim(), phone: phone?.trim() || null },
+          data: {
+            full_name: fullName.trim(),
+            phone: phone?.trim() || null,
+            legal_version: acceptedLegalVersion,
+            legal_accepted_at: new Date().toISOString(),
+          },
           emailRedirectTo: publicUrl('/'),
           captchaToken,
         },

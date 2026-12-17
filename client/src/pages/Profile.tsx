@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { uploadAvatar } from '@/lib/storage';
 import FaceEnrollment from '@/components/FaceEnrollment';
 import SaveAccount from '@/components/SaveAccount';
+import LegalLinks from '@/components/LegalLinks';
 import { Avatar, Button, Card, ErrorBanner, Field, Input, PageHeader, SuccessBanner, cn } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import { LANGUAGES, useI18n } from '@/i18n/I18nProvider';
@@ -182,6 +183,8 @@ export default function Profile() {
           <Button type="submit" loading={pwSaving}>{t.profile.updatePassword}</Button>
         </form>
       </Card>
+
+      <LegalLinks className="justify-center" />
     </div>
   );
 }
