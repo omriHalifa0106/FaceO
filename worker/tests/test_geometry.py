@@ -63,3 +63,21 @@ def test_add_turned_faces_keeps_main_faces_and_adds_confident_new_ones():
     out = add_turned_faces(main, others, min_face_side=24)
     assert [f.box[0] for f in out] == [0, 300]
     assert out[0].score == 0.9
+
+
+def test_thumbnail_upload_is_cacheable_forever():
+    from faceo_worker.storage import THUMB_CACHE_CONTROL, R2Storage
+
+    class FakeS3:
+        def __init__(self):
+            self.kwargs = None
+
+        def put_object(self, **kwargs):
+            self.kwargs = kwargs
+
+    storage = R2Storage.__new__(R2Storage)  # skip boto3 setup
+    storage._bucket = "b"
+    storage._s3 = FakeS3()
+    storage.put_thumbnail("groups/g/a.thumb.jpg", b"x")
+    assert storage._s3.kwargs["CacheControl"] == THUMB_CACHE_CONTROL
+    assert "immutable" in THUMB_CACHE_CONTROL and storage._s3.kwargs["ContentType"] == "image/jpeg"

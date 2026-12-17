@@ -1,6 +1,6 @@
 // src/components/PhotoGrid.tsx — responsive photo grid with status badges and
 // optional multi-select (long-press a photo, or a "Select" button, to start).
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { AlertTriangle, Check, Loader2, Users } from 'lucide-react';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import type { Photo } from '@/types';
@@ -11,6 +11,42 @@ import type { Selection } from '@/hooks/useSelection';
 const LONG_PRESS_MS = 450;
 /** A finger that moves this far is scrolling, not long-pressing. */
 const MOVE_TOLERANCE_PX = 10;
+/**
+ * Roughly the first screen of the grid (3-4 columns): these load right away
+ * and first; the rest lazy-load as they scroll into view.
+ */
+const EAGER_COUNT = 12;
+/** Size of the worker's thumbnails (worker/faceo_worker/pipeline.py THUMB_MAX_SIDE). */
+const THUMB_SIDE = 480;
+
+/**
+ * One grid image: fades in when decoded over a neutral, fixed-size tile (the
+ * tile is aspect-square, so nothing moves). Thumbnail when there is one; if
+ * it's missing in storage, the original once, at low priority (it is large).
+ */
+function GridImage({ thumb, original, eager, className }: { thumb: string | null; original: string | null; eager: boolean; className?: string }) {
+  const [loaded, setLoaded] = useState(false);
+  const src = thumb ?? original;
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      width={THUMB_SIDE}
+      height={THUMB_SIDE}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager && thumb ? 'high' : thumb ? 'auto' : 'low'}
+      decoding="async"
+      draggable={false}
+      onLoad={() => setLoaded(true)}
+      onError={(e) => {
+        const img = e.currentTarget;
+        if (original && img.src !== original) img.src = original;
+      }}
+      className={cn('h-full w-full object-cover transition duration-300', loaded ? 'opacity-100' : 'opacity-0', className)}
+    />
+  );
+}
 
 export default function PhotoGrid<P extends Photo>({
   photos,
@@ -36,8 +72,7 @@ export default function PhotoGrid<P extends Photo>({
   return (
     <div className="grid grid-cols-3 gap-1 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
       {photos.map((photo, i) => {
-        // Thumbnail when available; if it's missing in storage, fall back to the original once.
-        const url = r2PublicUrl(photo.thumb_key ?? photo.storage_key);
+        const thumb = r2PublicUrl(photo.thumb_key);
         const original = r2PublicUrl(photo.storage_key);
         const text = caption?.(photo);
         const isSelected = !!selection?.selected.has(photo.id);
@@ -78,27 +113,17 @@ export default function PhotoGrid<P extends Photo>({
               else onOpen?.(photo, i);
             }}
             className={cn(
-              'group relative aspect-square touch-manipulation select-none overflow-hidden bg-slate-200 text-start [-webkit-touch-callout:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:rounded-2xl',
+              'group relative aspect-square touch-manipulation select-none overflow-hidden bg-slate-100 text-start [-webkit-touch-callout:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:rounded-2xl',
               isSelected && 'ring-4 ring-inset ring-teal-500',
             )}
           >
-            {url && (
-              <img
-                src={url}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  if (original && img.src !== original) img.src = original;
-                }}
-                className={cn(
-                  'h-full w-full object-cover transition duration-300',
-                  isSelected ? 'scale-90 rounded-lg' : 'group-hover:scale-105',
-                )}
-              />
-            )}
+            <GridImage
+              key={photo.id}
+              thumb={thumb}
+              original={original}
+              eager={i < EAGER_COUNT}
+              className={isSelected ? 'scale-90 rounded-lg' : 'group-hover:scale-105'}
+            />
             <div className="absolute start-1.5 top-1.5 flex gap-1 sm:start-2 sm:top-2">
               {photo.face_status === 'pending' && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-medium text-slate-700">
