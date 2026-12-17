@@ -9,6 +9,7 @@ import { r2PublicUrl } from '@/lib/supabaseClient';
 import { usePhotoDetails } from '@/hooks/usePhotoDetails';
 import { Badge, Button, ErrorBanner, Modal, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
+import GuestSavePrompt from '@/components/GuestSavePrompt';
 import { memberName } from '@/lib/people';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { Dict } from '@/i18n/en';
@@ -54,6 +55,8 @@ export default function PhotoViewer<P extends Photo>({
   const open = photo !== null;
   const [hoverTag, setHoverTag] = useState<UUID | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // Last photo saved to the device from here: a guest then sees "save your account".
+  const [savedPhotoId, setSavedPhotoId] = useState<UUID | null>(null);
   const [actionError, setActionErrorState] = useState<{ photoId: UUID; error: AppError } | null>(null);
   const [notice, setNoticeState] = useState<{ photoId: UUID; text: string } | null>(null);
   const { t: tr, dir } = useI18n();
@@ -498,10 +501,17 @@ export default function PhotoViewer<P extends Photo>({
                   isNativeApp
                     ? async () => {
                         const res = await saveToGallery([photo]);
-                        if (!res.error) setNotice(tr.download.savedToGallery(1, 0));
+                        if (!res.error) {
+                          setNotice(tr.download.savedToGallery(1, 0));
+                          setSavedPhotoId(photo.id);
+                        }
                         return res;
                       }
-                    : () => downloadSinglePhoto(photo),
+                    : async () => {
+                        const res = await downloadSinglePhoto(photo);
+                        if (!res.error) setSavedPhotoId(photo.id);
+                        return res;
+                      },
                   'none',
                 )
               }
@@ -514,6 +524,7 @@ export default function PhotoViewer<P extends Photo>({
               </Button>
             )}
           </div>
+          {savedPhotoId === photo.id && <GuestSavePrompt />}
         </div>
       </div>
     </Modal>

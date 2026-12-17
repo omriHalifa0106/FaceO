@@ -100,6 +100,11 @@ export const en = {
     signIn: 'Sign in',
   },
 
+  saveNudge: {
+    body: 'Saved to this device. Save your account to keep all your event photos, on any device.',
+    button: 'Save my account',
+  },
+
   saveAccount: {
     title: 'Save your photos',
     body: 'You are a guest: your photos stay on this device only. Save an account to keep them, on any device. Nothing you have is lost.',
