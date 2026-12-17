@@ -100,6 +100,17 @@ export const en = {
     signIn: 'Sign in',
   },
 
+  show: {
+    open: 'Slideshow for the venue',
+    openHint: 'Open on a TV or laptop: photos appear as they are uploaded, next to a big QR code.',
+    scanTitle: 'Find your photos',
+    scanBody: 'Scan with your phone camera and take one selfie. No sign-up needed.',
+    waiting: 'Photos will appear here as soon as they are uploaded.',
+    newPhoto: 'New',
+    fullScreen: 'Full screen',
+    exit: 'Exit slideshow',
+  },
+
   saveNudge: {
     body: 'Saved to this device. Save your account to keep all your event photos, on any device.',
     button: 'Save my account',

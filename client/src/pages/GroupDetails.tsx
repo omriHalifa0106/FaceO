@@ -1,7 +1,7 @@
 // src/pages/GroupDetails.tsx — one group/event: photos, people, members, invite, settings
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, MessageCircle, QrCode, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
+import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, MessageCircle, Monitor, QrCode, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
 import { DEDUPABLE_FILTERS, Group, Photo } from '@/api/entities';
 import { requestFaceScan } from '@/lib/faceRecognition';
 import { useAsync } from '@/hooks/useAsync';
@@ -561,6 +561,17 @@ function InviteTab({
         </div>
         </>
       )}
+      {/* A screen at the venue: photos as they arrive, next to a big QR. */}
+      <Link
+        to={`/groups/${groupId}/show`}
+        className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm hover:border-teal-400"
+      >
+        <Monitor size={20} className="shrink-0 text-teal-600" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-slate-900">{t.show.open}</span>
+          <span className="block text-slate-500">{t.show.openHint}</span>
+        </span>
+      </Link>
       {isAdmin && (
         <Button variant="ghost" loading={busy} onClick={() => void reset()}>
           <RefreshCw size={16} /> {t.invite.reset}
