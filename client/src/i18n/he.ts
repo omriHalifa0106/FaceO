@@ -50,6 +50,7 @@ export const he: Dict = {
   },
 
   auth: {
+    continueWithGoogle: 'המשך עם Google',
     signInTitle: 'התחברות',
     signInSubtitle: 'ברוך שובך! מצא/י כל תמונה שבה את/ה מופיע/ה.',
     forgotPassword: 'שכחת סיסמה?',
@@ -90,6 +91,32 @@ export const he: Dict = {
     selfieTitle: (name) => `מצא/י את התמונות שלך${name ? ` ב${name}` : ''}`,
     selfieSubtitle: 'סלפי אחד ו-FaceO ימצא את התמונות שלך, גם את אלה שכבר עלו וגם את החדשות.',
     skip: 'דלג/י בינתיים',
+  },
+
+  saveAccount: {
+    title: 'שמירת התמונות שלך',
+    body: 'את/ה אורח/ת: התמונות שלך שמורות רק במכשיר הזה. שמירת חשבון תשאיר אותן אצלך בכל מכשיר. שום דבר לא הולך לאיבוד.',
+    google: 'שמירה עם Google',
+    or: 'או',
+    emailButton: 'שמירה עם אימייל',
+    checkEmail: (email) => `שלחנו קישור ל-${email}. פתח/י אותו כדי לסיים את שמירת החשבון, ואז אפשר לקבוע סיסמה בפרופיל.`,
+    haveAccount: 'כבר יש לך חשבון?',
+    done: 'החשבון נשמר. התמונות שלך יחכו לך בכל מקום שבו תתחבר/י.',
+    banner: 'את/ה אורח/ת. כדאי לשמור את התמונות בחשבון כדי לא לאבד אותן.',
+  },
+
+  guest: {
+    joinSubtitle: 'מצא/י את התמונות שבהן את/ה מופיע/ה. בלי הרשמה: רק סלפי.',
+    nameLabel: 'השם שלך (לא חובה)',
+    nameHint: 'כדי שהאנשים באירוע ידעו מי את/ה.',
+    findMyPhotos: 'מצא את התמונות שלי',
+    privacyNote: 'כאורח/ת את/ה רואה רק את התמונות שבהן את/ה מופיע/ה. אפשר לשמור אותן בחשבון בהמשך.',
+    haveAccount: 'יש לי חשבון',
+    createAccount: 'יצירת חשבון',
+    selfieSubtitle: 'סלפי אחד ו-FaceO ימצא את התמונות שלך, גם את אלה שכבר עלו וגם את החדשות. רק את/ה רואה אותן.',
+    badge: 'אורח/ת (בלי חשבון)',
+    groupsSubtitle: 'אירועים שהצטרפת אליהם. מוצגות התמונות שבהן את/ה מופיע/ה.',
+    signOutConfirm: 'את/ה אורח/ת בלי חשבון: אחרי היציאה לא תהיה דרך לחזור לתמונות שלך. לצאת בכל זאת?',
   },
 
   home: {
@@ -446,6 +473,10 @@ export const he: Dict = {
 
   errors: {
     exact: {
+      'This Google account already belongs to another FaceO account. Sign in with it instead.': 'חשבון ה-Google הזה כבר שייך לחשבון FaceO אחר. אפשר להתחבר איתו.',
+      'Identity is already linked to another user': 'חשבון ה-Google הזה כבר שייך לחשבון FaceO אחר. אפשר להתחבר איתו.',
+      'Create an account to start a group': 'כדי לפתוח קבוצה צריך ליצור חשבון',
+      'Create an account to upload photos': 'כדי להעלות תמונות צריך ליצור חשבון',
       // data layer
       'You need to sign in first.': 'יש להתחבר קודם.',
       'Something went wrong': 'משהו השתבש',

@@ -48,8 +48,10 @@ export default function GroupDetails() {
   // Set by the join page after a quick selfie: how many photos were linked.
   const linkedPhotos = (useLocation().state as { linkedPhotos?: number } | null)?.linkedPhotos;
   const [params, setParams] = useSearchParams();
-  const tab = (params.get('tab') as TabId) || 'photos';
   const { group, members, guests, viewerContext, isAdmin } = useGroupData(groupId);
+  // Guests (no account) only see the photos they're in: no other tabs.
+  const isGuest = viewerContext?.isGuest ?? false;
+  const tab = isGuest ? 'photos' : (params.get('tab') as TabId) || 'photos';
   const { t } = useI18n();
   const back = (
     <Link to="/groups" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-teal-600">
@@ -82,7 +84,7 @@ export default function GroupDetails() {
           <span className="flex flex-wrap gap-x-3">
             {g.event_date && <span>{formatDate(g.event_date)}</span>}
             {g.location && <span>{g.location}</span>}
-            <span>{t.groups.stats(g.member_count, g.photo_count)}</span>
+            <span>{isGuest ? t.common.photos(g.photo_count) : t.groups.stats(g.member_count, g.photo_count)}</span>
           </span>
         }
         actions={isAdmin && <Button variant="secondary" onClick={() => setParams({ tab: 'settings' })}>{t.groups.settings}</Button>}
@@ -90,7 +92,7 @@ export default function GroupDetails() {
       {linkedPhotos !== undefined && <div className="mb-5"><SuccessBanner>{t.face.saved(linkedPhotos)}</SuccessBanner></div>}
       {g.description && <p className="-mt-3 mb-5 max-w-3xl whitespace-pre-line text-sm text-slate-600">{g.description}</p>}
 
-      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className={cn('mb-6 flex gap-1 overflow-x-auto border-b border-slate-200', isGuest && 'hidden')}>
         {TABS.map((tabDef) => (
           <button
             key={tabDef.id}
@@ -195,7 +197,7 @@ function PhotosTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Chips scroll sideways on phones instead of wrapping into several rows. */}
         <div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 sm:pb-0">
-          {[...FILTERS, ...(context.myRole === 'member' ? [] : ADMIN_FILTERS)].map((f) => (
+          {(context.isGuest ? [] : [...FILTERS, ...(context.myRole === 'member' ? [] : ADMIN_FILTERS)]).map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -223,7 +225,9 @@ function PhotosTab({
               load={() => collectAllPages((page) => Photo.listByGroup(groupId, filter, page))}
             />
           )}
-          <Button className="flex-1 sm:flex-none" onClick={() => setUploadOpen(true)}><Upload size={16} /> {t.photos.upload}</Button>
+          {!context.isGuest && (
+            <Button className="flex-1 sm:flex-none" onClick={() => setUploadOpen(true)}><Upload size={16} /> {t.photos.upload}</Button>
+          )}
         </div>
       </div>
 
@@ -286,7 +290,7 @@ function PhotosTab({
         }}
       />
 
-      {filter === 'mine' && profile?.face_enrolled_at && <PossibleMatches key={groupId} groupId={groupId} onConfirmed={refresh} />}
+      {filter === 'mine' && profile?.face_enrolled_at && !context.isGuest && <PossibleMatches key={groupId} groupId={groupId} onConfirmed={refresh} />}
 
       <SelectionBar selection={selection} visible={photos} zipName={t.download.selectedZip(groupName)} />
 

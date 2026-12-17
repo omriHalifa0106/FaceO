@@ -1,0 +1,87 @@
+// src/components/SaveAccount.tsx — guest → real account ("Save your photos").
+//
+// Both ways keep the guest's user id, so groups, face profile and photos stay:
+//   * Google: linkIdentity (needs "Manual linking" on in Supabase Auth)
+//   * e-mail: updateUser({ email }) → confirmation link → set a password in Profile
+// A guest who already has an account signs in to it instead; the invite they
+// came through is reopened so that account joins the event.
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { MailCheck, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import GoogleButton from '@/components/GoogleButton';
+import { Button, Card, ErrorBanner, Field, Input, SuccessBanner } from '@/components/ui';
+import { linkGoogle, takeNativeAuthError } from '@/lib/oauth';
+import { guestInvitePath } from '@/lib/guestInvite';
+import type { AppError } from '@/lib/result';
+import { useI18n } from '@/i18n/I18nProvider';
+
+const AFTER_SAVE = '/profile?saved=1';
+
+export default function SaveAccount() {
+  const { convertGuestWithEmail, authError } = useAuth();
+  const { t } = useI18n();
+  const [email, setEmail] = useState('');
+  const [sending, setSending] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  // An error from the Google round trip: the native callback stores it, the web one lands in authError.
+  const [error, setError] = useState<AppError | string | null>(() => takeNativeAuthError());
+
+  const onGoogle = async () => {
+    setError(null);
+    setGoogleBusy(true);
+    const res = await linkGoogle(AFTER_SAVE);
+    setGoogleBusy(false); // on the web the page is leaving; in the app the browser opened
+    if (res.error) setError(res.error);
+  };
+
+  const onEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSending(true);
+    const res = await convertGuestWithEmail(email);
+    setSending(false);
+    if (res.error) return setError(res.error);
+    if (res.data.needsConfirmation) setSentTo(email.trim());
+    // Without confirmations the account is saved right away; the session update re-renders Profile.
+  };
+
+  return (
+    <Card className="border-teal-200 bg-teal-50/50">
+      <div className="mb-4 flex items-start gap-3">
+        <ShieldCheck size={24} className="mt-0.5 shrink-0 text-teal-600" />
+        <div>
+          <h2 className="font-semibold text-slate-900">{t.saveAccount.title}</h2>
+          <p className="mt-1 text-sm text-slate-600">{t.saveAccount.body}</p>
+        </div>
+      </div>
+      <div className="space-y-4">
+        <ErrorBanner error={error || authError} />
+        {sentTo ? (
+          <div className="flex items-start gap-2 text-sm text-slate-700">
+            <MailCheck size={20} className="shrink-0 text-teal-600" />
+            <SuccessBanner>{t.saveAccount.checkEmail(sentTo)}</SuccessBanner>
+          </div>
+        ) : (
+          <>
+            <GoogleButton label={t.saveAccount.google} loading={googleBusy} onClick={() => void onGoogle()} />
+            <p className="text-center text-xs text-slate-500">{t.saveAccount.or}</p>
+            <form onSubmit={onEmail} className="space-y-3">
+              <Field label={t.common.email}>
+                <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </Field>
+              <Button type="submit" className="w-full" loading={sending}>{t.saveAccount.emailButton}</Button>
+            </form>
+          </>
+        )}
+        <p className="text-center text-sm text-slate-600">
+          {t.saveAccount.haveAccount}{' '}
+          <Link to="/login" state={{ from: guestInvitePath() ?? '/' }} className="font-semibold text-teal-600 hover:underline">
+            {t.auth.signIn}
+          </Link>
+        </p>
+      </div>
+    </Card>
+  );
+}

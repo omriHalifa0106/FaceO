@@ -5,15 +5,19 @@ import { Camera } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { uploadAvatar } from '@/lib/storage';
 import FaceEnrollment from '@/components/FaceEnrollment';
-import { Avatar, Button, Card, ErrorBanner, Field, Input, PageHeader, SuccessBanner } from '@/components/ui';
+import SaveAccount from '@/components/SaveAccount';
+import { Avatar, Button, Card, ErrorBanner, Field, Input, PageHeader, SuccessBanner, cn } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import { LANGUAGES, useI18n } from '@/i18n/I18nProvider';
 
 export default function Profile() {
-  const { profile, user, updateProfile, updatePassword, setProfile } = useAuth();
+  const { profile, user, isGuest, updateProfile, updatePassword, setProfile } = useAuth();
+  // Guests (no account) have no e-mail or password, and can't upload an avatar.
   const { t, lang, setLang } = useI18n();
   const [params] = useSearchParams();
   const welcome = params.get('welcome') === '1';
+  // Back from saving a guest account (e-mail link or Google).
+  const saved = params.get('saved') === '1';
 
   const [details, setDetails] = useState({ full_name: profile?.full_name ?? '', phone: profile?.phone ?? '' });
   const [detailsMsg, setDetailsMsg] = useState<string | null>(null);
@@ -71,6 +75,9 @@ export default function Profile() {
     <div className="max-w-3xl space-y-6">
       <PageHeader title={t.profile.title} />
 
+      {isGuest && <SaveAccount />}
+      {saved && !isGuest && <SuccessBanner>{t.saveAccount.done}</SuccessBanner>}
+
       {welcome && !profile?.face_enrolled_at && (
         <SuccessBanner>{t.profile.welcome}</SuccessBanner>
       )}
@@ -82,7 +89,7 @@ export default function Profile() {
 
       <Card>
         <h2 className="mb-4 font-semibold text-slate-900">{t.profile.detailsSection}</h2>
-        <div className="mb-5 flex items-center gap-4">
+        <div className={cn('mb-5 flex items-center gap-4', isGuest && 'hidden')}>
           <Avatar name={profile?.full_name ?? ''} avatarKey={profile?.avatar_key} size={72} />
           <div>
             <Button variant="secondary" loading={avatarBusy} onClick={() => avatarInput.current?.click()}>
@@ -105,15 +112,19 @@ export default function Profile() {
         <form onSubmit={saveDetails} className="mt-4 space-y-4">
           <ErrorBanner error={detailsErr} />
           {detailsMsg && <SuccessBanner>{detailsMsg}</SuccessBanner>}
-          <Field label={t.common.email}>
-            <Input value={user?.email ?? ''} disabled className="bg-slate-50 text-slate-500" />
-          </Field>
+          {!isGuest && (
+            <Field label={t.common.email}>
+              <Input value={user?.email ?? ''} disabled className="bg-slate-50 text-slate-500" />
+            </Field>
+          )}
           <Field label={t.common.fullName}>
             <Input required maxLength={100} value={details.full_name} onChange={(e) => setDetails((d) => ({ ...d, full_name: e.target.value }))} />
           </Field>
-          <Field label={t.common.phone}>
-            <Input type="tel" maxLength={32} value={details.phone} onChange={(e) => setDetails((d) => ({ ...d, phone: e.target.value }))} />
-          </Field>
+          {!isGuest && (
+            <Field label={t.common.phone}>
+              <Input type="tel" maxLength={32} value={details.phone} onChange={(e) => setDetails((d) => ({ ...d, phone: e.target.value }))} />
+            </Field>
+          )}
           <Button type="submit" loading={saving}>{t.common.save}</Button>
         </form>
       </Card>
@@ -141,7 +152,7 @@ export default function Profile() {
         </div>
       </Card>
 
-      <Card>
+      <Card className={cn(isGuest && 'hidden')}>
         <h2 className="mb-4 font-semibold text-slate-900">{t.profile.passwordSection}</h2>
         <form onSubmit={savePassword} className="space-y-4">
           <ErrorBanner error={pwErr} />

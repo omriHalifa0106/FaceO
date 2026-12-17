@@ -21,6 +21,7 @@ export interface SignUpInput {
   password: string;
   fullName: string;
   phone?: string;
+  captchaToken?: string;
 }
 
 export interface AuthContextValue {
@@ -30,13 +31,27 @@ export interface AuthContextValue {
   profile: Profile | null;
   isLoadingAuth: boolean;
   isAuthenticated: boolean;
+  /**
+   * Guest without an account (anonymous sign-in from an invite link). The
+   * database limits guests to the photos they are in: no uploads, groups,
+   * members or other people's faces. Converting keeps the same user id.
+   */
+  isGuest: boolean;
   authError: AppError | null;
   clearAuthError: () => void;
-  signIn: (email: string, password: string) => Promise<Result<true>>;
+  signIn: (email: string, password: string, captchaToken?: string) => Promise<Result<true>>;
   /** needsConfirmation = true when the project requires email confirmation. */
   signUp: (input: SignUpInput) => Promise<Result<{ needsConfirmation: boolean }>>;
+  /** Anonymous sign-in for the invite flow. captchaToken is needed when CAPTCHA is on. */
+  signInAsGuest: (captchaToken?: string) => Promise<Result<true>>;
+  /**
+   * Guest → real account with an e-mail address. Same user id, so nothing
+   * moves. needsConfirmation: the account is saved once the link in the
+   * e-mail is opened (then a password can be set in Profile).
+   */
+  convertGuestWithEmail: (email: string) => Promise<Result<{ needsConfirmation: boolean }>>;
   signOut: () => Promise<void>;
-  sendPasswordReset: (email: string) => Promise<Result<true>>;
+  sendPasswordReset: (email: string, captchaToken?: string) => Promise<Result<true>>;
   updatePassword: (password: string) => Promise<Result<true>>;
   refreshProfile: () => Promise<Profile | null>;
   updateProfile: (patch: ProfileUpdate) => Promise<Result<Profile>>;
@@ -101,10 +116,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadProfile]);
 
-  const signIn = useCallback<AuthContextValue['signIn']>(async (email, password) => {
+  // A guest who confirmed their e-mail (maybe in another browser) or linked
+  // Google is no longer anonymous, but this tab's token still says so until it
+  // is refreshed. Refresh when the guest comes back to the app.
+  const isGuest = !!session?.user.is_anonymous;
+  useEffect(() => {
+    if (!isGuest) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void supabase.auth.refreshSession();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [isGuest]);
+
+  const signIn = useCallback<AuthContextValue['signIn']>(async (email, password, captchaToken) => {
     setAuthError(null);
     const res = await attempt(async () => {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken } });
       if (error) throw error;
       return true as const;
     }, 'Sign in failed');
@@ -112,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res;
   }, []);
 
-  const signUp = useCallback<AuthContextValue['signUp']>(async ({ email, password, fullName, phone }) => {
+  const signUp = useCallback<AuthContextValue['signUp']>(async ({ email, password, fullName, phone, captchaToken }) => {
     setAuthError(null);
     const res = await attempt(async () => {
       const { data, error } = await supabase.auth.signUp({
@@ -121,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         options: {
           data: { full_name: fullName.trim(), phone: phone?.trim() || null },
           emailRedirectTo: publicUrl('/'),
+          captchaToken,
         },
       });
       if (error) throw error;
@@ -135,6 +164,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res;
   }, []);
 
+  const signInAsGuest = useCallback<AuthContextValue['signInAsGuest']>(async (captchaToken) => {
+    setAuthError(null);
+    const res = await attempt(async () => {
+      const { error } = await supabase.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined);
+      if (error) throw error;
+      return true as const;
+    }, 'Could not continue as a guest');
+    if (res.error) setAuthError(res.error);
+    return res;
+  }, []);
+
+  const convertGuestWithEmail = useCallback<AuthContextValue['convertGuestWithEmail']>(
+    (email) =>
+      attempt(async () => {
+        const { data, error } = await supabase.auth.updateUser(
+          { email: email.trim() },
+          { emailRedirectTo: publicUrl('/profile?saved=1') },
+        );
+        if (error) {
+          if (error.code === 'email_exists') {
+            throw Object.assign(new Error('User already registered'), { code: error.code });
+          }
+          throw error;
+        }
+        // With confirmations on, the address waits in new_email until the link is opened.
+        return { needsConfirmation: !!data.user?.new_email || !!data.user?.is_anonymous };
+      }, 'Could not save your account'),
+    [],
+  );
+
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
     if (error) setAuthError(toAppError(error, 'Sign out failed'));
@@ -144,10 +203,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sendPasswordReset = useCallback<AuthContextValue['sendPasswordReset']>(
-    (email) =>
+    (email, captchaToken) =>
       attempt(async () => {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: publicUrl('/reset-password'),
+          captchaToken,
         });
         if (error) throw error;
         return true as const;
@@ -183,10 +243,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       isLoadingAuth,
       isAuthenticated: !!session,
+      isGuest,
       authError,
       clearAuthError: () => setAuthError(null),
       signIn,
       signUp,
+      signInAsGuest,
+      convertGuestWithEmail,
       signOut,
       sendPasswordReset,
       updatePassword,
@@ -194,7 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateProfile,
       setProfile,
     }),
-    [session, profile, isLoadingAuth, authError, signIn, signUp, signOut, sendPasswordReset, updatePassword, refreshProfile, updateProfile],
+    [session, isGuest, profile, isLoadingAuth, authError, signIn, signUp, signInAsGuest, convertGuestWithEmail, signOut, sendPasswordReset, updatePassword, refreshProfile, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

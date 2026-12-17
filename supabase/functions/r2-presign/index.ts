@@ -275,6 +275,10 @@ Deno.serve(async (req) => {
     });
     const { data: { user }, error: authError } = await supabase.auth.getUser(authHeader.slice(7));
     if (authError || !user) throw new HttpError(401, "Invalid or expired session");
+    // Guests without an account (anonymous sign-in) only view their own photos:
+    // no uploads, thumbnails or avatars. A guest can see their own membership
+    // row and their photos under RLS, so this check is what keeps them out.
+    if (user.is_anonymous) throw new HttpError(403, "Create an account to upload photos");
 
     let body: Record<string, unknown>;
     try {

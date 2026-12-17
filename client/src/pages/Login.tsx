@@ -2,26 +2,39 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import type { AppError } from '@/lib/result';
 import AuthShell from '@/components/AuthShell';
+import { useCaptcha } from '@/components/Captcha';
+import GoogleButton from '@/components/GoogleButton';
+import { guestInvitePath } from '@/lib/guestInvite';
+import { signInWithGoogle, takeNativeAuthError } from '@/lib/oauth';
 import { Button, ErrorBanner, Field, Input } from '@/components/ui';
 import { useI18n } from '@/i18n/I18nProvider';
 
 export default function Login() {
-  const { signIn, authError, clearAuthError, isAuthenticated } = useAuth();
+  const { signIn, authError, clearAuthError, isAuthenticated, isGuest } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from || '/';
+  // A guest signing in to their real account goes back to the event they came
+  // in through, so that account joins it too.
+  const from = (location.state as { from?: string } | null)?.from || (isGuest && guestInvitePath()) || '/';
+  const captcha = useCaptcha();
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<AppError | string | null>(() => takeNativeAuthError());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (isAuthenticated) return <Navigate to={from} replace />;
+  // A guest may still sign in to a real account (that replaces the guest session;
+  // their own face profile finds them in the photos again).
+  if (isAuthenticated && !isGuest && !submitting) return <Navigate to={from} replace />;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    const res = await signIn(email, password);
+    const res = await signIn(email, password, captcha.token);
+    captcha.reset();
     setSubmitting(false);
     if (!res.error) navigate(from, { replace: true });
   };
@@ -29,7 +42,7 @@ export default function Login() {
   return (
     <AuthShell title={t.auth.signInTitle} subtitle={t.auth.signInSubtitle}>
       <form onSubmit={onSubmit} className="space-y-4">
-        <ErrorBanner error={authError} />
+        <ErrorBanner error={googleError || authError} />
         <Field label={t.common.email}>
           <Input type="email" autoComplete="email" required value={email} onChange={(e) => { clearAuthError(); setEmail(e.target.value); }} />
         </Field>
@@ -39,8 +52,22 @@ export default function Login() {
         <div className="text-end text-sm">
           <Link to="/forgot-password" className="text-teal-600 hover:underline">{t.auth.forgotPassword}</Link>
         </div>
-        <Button type="submit" loading={submitting} className="w-full py-3">{t.auth.signIn}</Button>
+        {captcha.element}
+        <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.signIn}</Button>
       </form>
+      <p className="my-4 text-center text-xs text-slate-500">{t.saveAccount.or}</p>
+      <GoogleButton
+        label={t.auth.continueWithGoogle}
+        loading={googleBusy}
+        onClick={() => {
+          setGoogleError(null);
+          setGoogleBusy(true);
+          void signInWithGoogle(from).then((res) => {
+            setGoogleBusy(false);
+            if (res.error) setGoogleError(res.error);
+          });
+        }}
+      />
       <p className="mt-6 text-center text-sm text-slate-500">
         {t.auth.newHere}{' '}
         <Link to="/register" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.createAccountLink}</Link>

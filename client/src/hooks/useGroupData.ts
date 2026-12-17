@@ -7,7 +7,7 @@ import type { ViewerContext } from '@/components/PhotoViewer';
 import type { UUID } from '@/types';
 
 export function useGroupData(groupId: UUID) {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const group = useAsync(() => Group.get(groupId), [groupId]);
   const members = useAsync(() => Group.members(groupId), [groupId]);
   const guests = useAsync(() => EventGuest.list(groupId), [groupId]);
@@ -15,9 +15,9 @@ export function useGroupData(groupId: UUID) {
   const viewerContext = useMemo<ViewerContext | null>(
     () =>
       user && group.data
-        ? { myUserId: user.id, myRole: group.data.my_role, members: members.data ?? [], guests: guests.data ?? [] }
+        ? { myUserId: user.id, myRole: group.data.my_role, members: members.data ?? [], guests: guests.data ?? [], isGuest }
         : null,
-    [user, group.data, members.data, guests.data],
+    [user, group.data, members.data, guests.data, isGuest],
   );
 
   const isAdmin = group.data?.my_role === 'owner' || group.data?.my_role === 'admin';

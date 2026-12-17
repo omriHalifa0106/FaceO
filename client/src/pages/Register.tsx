@@ -4,13 +4,16 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { MailCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import AuthShell from '@/components/AuthShell';
+import { useCaptcha } from '@/components/Captcha';
+import GoogleButton from '@/components/GoogleButton';
+import { signInWithGoogle } from '@/lib/oauth';
 import { Button, ErrorBanner, Field, Input } from '@/components/ui';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const MIN_PASSWORD = 8;
 
 export default function Register() {
-  const { signUp, authError, clearAuthError, isAuthenticated } = useAuth();
+  const { signUp, authError, clearAuthError, isAuthenticated, isGuest } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,7 +22,12 @@ export default function Register() {
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmSent, setConfirmSent] = useState(false);
+  const captcha = useCaptcha();
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
+  // A guest doesn't sign up from scratch: saving the guest account keeps their photos.
+  if (isGuest) return <Navigate to="/profile" replace />;
   if (isAuthenticated && !confirmSent) return <Navigate to={from || '/profile?welcome=1'} replace />;
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -33,7 +41,8 @@ export default function Register() {
     if (form.password.length < MIN_PASSWORD) return setLocalError(t.common.passwordTooShort(MIN_PASSWORD));
     if (form.password !== form.confirm) return setLocalError(t.auth.passwordsDontMatch);
     setSubmitting(true);
-    const res = await signUp({ email: form.email, password: form.password, fullName: form.fullName, phone: form.phone });
+    const res = await signUp({ email: form.email, password: form.password, fullName: form.fullName, phone: form.phone, captchaToken: captcha.token });
+    captcha.reset();
     setSubmitting(false);
     if (res.error) return;
     if (res.data.needsConfirmation) setConfirmSent(true);
@@ -56,7 +65,7 @@ export default function Register() {
   return (
     <AuthShell title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle}>
       <form onSubmit={onSubmit} className="space-y-4">
-        <ErrorBanner error={localError || authError} />
+        <ErrorBanner error={localError || googleError || authError} />
         {!localError && authError?.code === 'user_already_exists' && (
           <p className="-mt-2 text-center text-sm">
             <Link to="/login" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.signIn}</Link>
@@ -79,8 +88,23 @@ export default function Register() {
         <Field label={t.auth.confirmPassword}>
           <Input type="password" required autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
         </Field>
-        <Button type="submit" loading={submitting} className="w-full py-3">{t.auth.createAccount}</Button>
+        {captcha.element}
+        <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.createAccount}</Button>
       </form>
+      <p className="my-4 text-center text-xs text-slate-500">{t.saveAccount.or}</p>
+      <GoogleButton
+        label={t.auth.continueWithGoogle}
+        loading={googleBusy}
+        onClick={() => {
+          setGoogleError(null);
+          setGoogleBusy(true);
+          // New Google users land on their profile to set up face recognition (or back on the invite).
+          void signInWithGoogle(from || '/profile?welcome=1').then((res) => {
+            setGoogleBusy(false);
+            if (res.error) setGoogleError(res.error.message);
+          });
+        }}
+      />
       <p className="mt-6 text-center text-sm text-slate-500">
         {t.auth.haveAccount}{' '}
         <Link to="/login" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.signIn}</Link>
