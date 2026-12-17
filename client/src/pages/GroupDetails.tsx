@@ -239,6 +239,8 @@ function PhotosTab({
               label={t.download.groupButton[filter]}
               zipName={t.download.groupZip(groupName, filter)}
               load={() => collectAllPages((page) => Photo.listByGroup(groupId, filter, page, { hideSimilar }))}
+              // Nothing in this filter: nothing to download.
+              disabled={!list.loading && photos.length === 0}
             />
           )}
           {!context.isGuest && (
@@ -300,10 +302,18 @@ function PhotosTab({
       {list.loading && photos.length === 0 ? (
         <Spinner />
       ) : photos.length === 0 ? (
-        <EmptyState icon={<Images size={40} />} title={filter === 'all' ? t.photos.emptyAll : t.photos.emptyFiltered}>
+        <EmptyState icon={<Images size={40} />} title={t.photos.emptyTitle[filter]}>
           {filter === 'mine' || filter === 'with_others'
-            ? t.photos.emptyMineHint
-            : t.photos.emptyUploadHint}
+            ? profile?.face_enrolled_at
+              ? t.photos.emptyMineEnrolledHint
+              : t.photos.emptyMineHint
+            : filter === 'no_faces'
+              ? t.photos.emptyNoFacesHint
+              : filter === 'removal_requests'
+                ? t.photos.emptyRemovalHint
+                : context.isGuest
+                  ? t.photos.emptyGuestHint
+                  : t.photos.emptyUploadHint}
         </EmptyState>
       ) : (
         <>

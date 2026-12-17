@@ -110,17 +110,19 @@ export default function DownloadPhotosButton({
   label,
   variant = 'secondary',
   className,
+  disabled = false,
 }: {
   load: () => Promise<Result<DownloadablePhoto[]>>;
   zipName: string;
   label: string;
   variant?: 'primary' | 'secondary';
   className?: string;
+  disabled?: boolean;
 }) {
   const dialog = useDownloadDialog(zipName);
   return (
     <>
-      <Button variant={variant} className={className} onClick={() => void dialog.open(load)} loading={dialog.state.step === 'listing'}>
+      <Button variant={variant} className={className} disabled={disabled} onClick={() => void dialog.open(load)} loading={dialog.state.step === 'listing'}>
         <Download size={16} /> {label}
       </Button>
       <DownloadDialog dialog={dialog} />
