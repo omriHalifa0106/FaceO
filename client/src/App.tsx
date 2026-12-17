@@ -17,6 +17,7 @@ import Upload from '@/pages/Upload';
 import MyGallery from '@/pages/MyGallery';
 import Profile from '@/pages/Profile';
 import JoinGroup from '@/pages/JoinGroup';
+import EventShow from '@/pages/EventShow';
 
 /** Where a guest (no account) lands: everything they can see is "photos of me". */
 const GUEST_HOME = '/me/photos';
@@ -25,13 +26,14 @@ const GUEST_HOME = '/me/photos';
  * Signed-in pages. Guests (anonymous sign-in from an invite) only get the
  * pages marked guestOk; the database enforces the same limits.
  */
-function Protected({ children, guestOk = false }: { children: ReactNode; guestOk?: boolean }) {
+function Protected({ children, guestOk = false, bare = false }: { children: ReactNode; guestOk?: boolean; bare?: boolean }) {
   const { isAuthenticated, isGuest, isLoadingAuth } = useAuth();
   const location = useLocation();
   if (isLoadingAuth) return <Spinner />;
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   if (isGuest && !guestOk) return <Navigate to={GUEST_HOME} replace />;
-  return <Layout>{children}</Layout>;
+  // bare: full-screen pages without the app shell (the venue slideshow).
+  return bare ? <>{children}</> : <Layout>{children}</Layout>;
 }
 
 function AppRoutes() {
@@ -48,6 +50,7 @@ function AppRoutes() {
       <Route path="/" element={<Protected><Home /></Protected>} />
       <Route path="/groups" element={<Protected guestOk><Groups /></Protected>} />
       <Route path="/groups/:groupId" element={<Protected guestOk><GroupDetails /></Protected>} />
+      <Route path="/groups/:groupId/show" element={<Protected bare><EventShow /></Protected>} />
       <Route path="/groups/:groupId/people/:kind/:personId" element={<Protected><FolderScreen /></Protected>} />
       <Route path="/upload" element={<Protected><Upload /></Protected>} />
       <Route path="/me/photos" element={<Protected guestOk><MyGallery /></Protected>} />

@@ -98,6 +98,17 @@ export const en = {
     signIn: 'Sign in',
   },
 
+  show: {
+    open: 'Slideshow for the venue',
+    openHint: 'Open on a TV or laptop: photos appear as they are uploaded, next to a big QR code.',
+    scanTitle: 'Find your photos',
+    scanBody: 'Scan with your phone camera and take one selfie. No sign-up needed.',
+    waiting: 'Photos will appear here as soon as they are uploaded.',
+    newPhoto: 'New',
+    fullScreen: 'Full screen',
+    exit: 'Exit slideshow',
+  },
+
   saveAccount: {
     title: 'Save your photos',
     body: 'You are a guest: your photos stay on this device only. Save an account to keep them, on any device. Nothing you have is lost.',
