@@ -23,6 +23,8 @@ export const he: Dict = {
     name: 'שם',
     guest: 'אורח',
     member: 'חבר',
+    guestUser: 'אורח/ת (ללא חשבון)',
+    noAccount: 'ללא חשבון',
     unknown: 'לא ידוע',
     you: 'את/ה',
     me: 'אני',

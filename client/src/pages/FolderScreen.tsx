@@ -13,6 +13,7 @@ import LoadMore from '@/components/LoadMore';
 import { useSelection } from '@/hooks/useSelection';
 import { Avatar, Badge, Button, EmptyState, ErrorBanner, Field, Input, Modal, PageHeader, Spinner } from '@/components/ui';
 import type { AppError } from '@/lib/result';
+import { memberName } from '@/lib/people';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { PersonRef, Photo as PhotoRow } from '@/types';
 
@@ -35,7 +36,7 @@ export default function FolderScreen() {
   const member = useMemo(() => members.data?.find((m) => m.user_id === personId) ?? null, [members.data, personId]);
   const name = isGuest
     ? guest?.display_name || (guest ? t.common.guestName(guest.guest_number) : t.common.guest)
-    : member?.user?.full_name || t.common.member;
+    : memberName(member?.user, t);
 
   const backTo = `/groups/${groupId}?tab=people`;
 
@@ -154,7 +155,7 @@ export default function FolderScreen() {
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-teal-50"
                 >
                   <Avatar name={m.user?.full_name ?? ''} avatarKey={m.user?.avatar_key} size={32} />
-                  <span className="text-sm font-medium">{m.user?.full_name || t.common.member}</span>
+                  <span className="text-sm font-medium">{memberName(m.user, t)}</span>
                 </button>
               ))}
             </div>

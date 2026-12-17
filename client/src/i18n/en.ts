@@ -22,6 +22,8 @@ export const en = {
     name: 'Name',
     guest: 'Guest',
     member: 'Member',
+    guestUser: 'Guest (no account)',
+    noAccount: 'No account',
     unknown: 'Unknown',
     you: 'you',
     me: 'me',
