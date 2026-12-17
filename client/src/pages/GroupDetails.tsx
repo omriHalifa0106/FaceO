@@ -136,14 +136,19 @@ function PhotosTab({
 }) {
   const [filter, setFilterState] = useState<PhotoFilter>('all');
   const selection = useSelection<PhotoRow>();
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const setFilter = (f: PhotoFilter) => {
     selection.clear();
     setFilterState(f);
   };
-  const [hideSimilarPref, setHideSimilar] = useStoredFlag('faceo.hideSimilar');
+  const [hideSimilarPref, setHideSimilar] = useStoredFlag('faceo.hideSimilar', user?.id);
   const canDedupe = DEDUPABLE_FILTERS.includes(filter);
   const hideSimilar = hideSimilarPref && canDedupe;
+  // Say what the switch did: "N similar shots hidden", or that none were found.
+  const hiddenSimilar = useAsync(
+    () => (hideSimilar ? Photo.countHiddenSimilar(groupId, filter) : Promise.resolve({ data: null, error: null })),
+    [groupId, filter, hideSimilar],
+  );
   const list = usePaged<PhotoRow>(
     (page) => Photo.listByGroup(groupId, filter, page, { hideSimilar }),
     [groupId, filter, hideSimilar],
@@ -255,6 +260,11 @@ function PhotosTab({
           />
           {t.photos.hideSimilar}
         </label>
+      )}
+      {hideSimilar && hiddenSimilar.data !== null && hiddenSimilar.data !== undefined && (
+        <p className="-mt-3 text-xs text-slate-500" role="status">
+          {hiddenSimilar.data > 0 ? t.photos.similarHidden(hiddenSimilar.data) : t.photos.noSimilarFound}
+        </p>
       )}
 
       {context.isGuest && <GuestAccountHint groupId={groupId} />}

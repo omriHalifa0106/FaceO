@@ -222,6 +222,8 @@ export const en = {
       removal_requests: 'Removal requests',
     },
     hideSimilar: 'Hide similar shots (keep the sharpest)',
+    similarHidden: (n: number) => `${plural(n, 'similar shot', 'similar shots')} hidden.`,
+    noSimilarFound: 'No similar shots found in this group. Only photos added after this feature was introduced are compared.',
     upload: 'Upload',
     uploadTitle: 'Upload photos',
     findingFaces: (n: number) =>

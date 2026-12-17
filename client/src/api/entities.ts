@@ -347,6 +347,20 @@ export const Photo = {
     }, 'Could not load photos');
   },
 
+  /**
+   * How many photos "Hide similar shots" leaves out for this filter: the
+   * non-leaders of near-duplicate sets (dup_of set by the face worker).
+   */
+  countHiddenSimilar(groupId: UUID, filter: PhotoFilter): Promise<Result<number>> {
+    return attempt(async () => {
+      let q = supabase.from('photos').select('id', { count: 'exact', head: true }).eq('group_id', groupId).not('dup_of', 'is', null);
+      if (filter === 'no_faces') q = q.eq('face_status', 'done').eq('face_count', 0);
+      const { count, error } = await q;
+      if (error) throw error;
+      return count ?? 0;
+    }, 'Could not load photos');
+  },
+
   /** Photos of one person (member or guest) inside a group. */
   listByPerson(groupId: UUID, person: PersonRef, page?: Page): Promise<Result<PhotoRow[]>> {
     return attempt(async () => {
