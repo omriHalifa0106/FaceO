@@ -93,6 +93,11 @@ export const en = {
     skip: 'Skip for now',
   },
 
+  guestHint: {
+    body: 'Looks like you may already have an account in this event. Sign in to it to see the photos you are in.',
+    signIn: 'Sign in',
+  },
+
   saveAccount: {
     title: 'Save your photos',
     body: 'You are a guest: your photos stay on this device only. Save an account to keep them, on any device. Nothing you have is lost.',
@@ -110,12 +115,12 @@ export const en = {
     nameLabel: 'Your name (optional)',
     nameHint: 'So the people at the event know who you are.',
     findMyPhotos: 'Find my photos',
-    privacyNote: 'As a guest you only see the photos you are in. You can save them to an account later.',
+    privacyNote: 'As a guest you see the event photos and find the ones you are in. You can save them to an account later.',
     haveAccount: 'I have an account',
     createAccount: 'Create an account',
-    selfieSubtitle: 'One selfie and FaceO finds the photos you are in, now and as new ones are uploaded. Only you see them.',
+    selfieSubtitle: 'One selfie and FaceO finds the photos you are in, now and as new ones are uploaded.',
     badge: 'Guest (no account)',
-    groupsSubtitle: 'Events you joined. You see the photos you are in.',
+    groupsSubtitle: 'Events you joined.',
     signOutConfirm: 'You are a guest without an account: after signing out you cannot get back to your photos. Sign out anyway?',
   },
 

@@ -11,6 +11,7 @@ import DownloadPhotosButton from '@/components/DownloadPhotosButton';
 import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
 import PossibleMatches from '@/components/PossibleMatches';
+import GuestAccountHint from '@/components/GuestAccountHint';
 import { useSelection } from '@/hooks/useSelection';
 import { collectAllPages } from '@/lib/download';
 import { Button, EmptyState, ErrorBanner, PageHeader, Spinner, SuccessBanner } from '@/components/ui';
@@ -78,6 +79,7 @@ export default function MyGallery() {
           </EmptyState>
         </div>
       )}
+      {isGuest && <div className="mb-5"><GuestAccountHint /></div>}
       <ErrorBanner error={error || list.error} />
       {message && <div className="mb-4"><SuccessBanner>{message}</SuccessBanner></div>}
 

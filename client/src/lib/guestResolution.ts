@@ -19,3 +19,16 @@ export function resolveMyGuestTags(groupId?: UUID): Promise<Result<number>> {
     return Number(data ?? 0);
   }, 'Could not look for your photos');
 }
+
+/**
+ * Guest only: does my face look like faces already tagged on a member with an
+ * account? Then I probably have an account and should sign in. A plain yes/no
+ * on purpose: no name, photo or count comes back. Always false for members.
+ */
+export function guestLooksLikeMember(groupId?: UUID): Promise<Result<boolean>> {
+  return attempt(async () => {
+    const { data, error } = await supabase.rpc('guest_looks_like_member', { p_group_id: groupId ?? null });
+    if (error) throw error;
+    return data === true;
+  }, 'Could not check your photos');
+}
