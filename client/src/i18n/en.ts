@@ -170,6 +170,13 @@ export const en = {
     signOutAnyway: 'Sign out anyway',
   },
 
+  guestLimits: {
+    group: 'Uploading photos, inviting people and seeing who else is in each photo need an account.',
+    groups: 'Creating your own groups and events needs an account.',
+    groupsEmpty: 'Open an invite link someone sent you to join an event.',
+    blocked: 'That page needs an account. As a guest you can see your events and your photos.',
+  },
+
   guestRegister: {
     title: 'Save your guest account',
     body: 'You are signed in as a guest. Saving an account keeps the same events, face profile and photos, and your name stays as it is.',

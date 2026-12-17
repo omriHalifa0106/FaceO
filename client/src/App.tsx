@@ -31,8 +31,16 @@ function Protected({ children, guestOk = false }: { children: ReactNode; guestOk
   const location = useLocation();
   if (isLoadingAuth) return <Spinner />;
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  if (isGuest && !guestOk) return <Navigate to={GUEST_HOME} replace />;
+  // Say why, once, on the page they land on (Layout shows it).
+  if (isGuest && !guestOk) return <Navigate to={GUEST_HOME} replace state={{ guestBlocked: true }} />;
   return <Layout>{children}</Layout>;
+}
+
+/** "/": a guest has no dashboard; their home is their photos (no "needs an account" notice). */
+function HomeRoute() {
+  const { isGuest } = useAuth();
+  if (isGuest) return <Navigate to={GUEST_HOME} replace />;
+  return <Protected><Home /></Protected>;
 }
 
 function AppRoutes() {
@@ -48,7 +56,7 @@ function AppRoutes() {
       <Route path="/terms" element={<Legal doc="terms" />} />
 
       {/* Authenticated */}
-      <Route path="/" element={<Protected><Home /></Protected>} />
+      <Route path="/" element={<HomeRoute />} />
       <Route path="/groups" element={<Protected guestOk><Groups /></Protected>} />
       <Route path="/groups/:groupId" element={<Protected guestOk><GroupDetails /></Protected>} />
       <Route path="/groups/:groupId/people/:kind/:personId" element={<Protected><FolderScreen /></Protected>} />
