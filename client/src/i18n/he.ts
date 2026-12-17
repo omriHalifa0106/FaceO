@@ -240,6 +240,8 @@ export const he: Dict = {
     copied: 'הועתק',
     copyFailed: 'ההעתקה נכשלה — סמן/י את הקישור והעתק/י ידנית.',
     share: 'שיתוף',
+    whatsapp: 'שליחה בוואטסאפ',
+    whatsappText: (group, url) => `התמונות מ${group} נמצאות ב-FaceO. פתחו את הקישור, צלמו סלפי אחד ותראו את התמונות שבהן אתם מופיעים:\n${url}`,
     shareTitle: 'הצטרפות ל-FaceO',
     reset: 'איפוס קישור',
     resetConfirm: 'ליצור קישור חדש? הקישור הנוכחי יפסיק לעבוד.',

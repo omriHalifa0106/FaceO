@@ -1,7 +1,7 @@
 // src/pages/GroupDetails.tsx — one group/event: photos, people, members, invite, settings
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, Monitor, QrCode, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
+import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, MessageCircle, Monitor, QrCode, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
 import { DEDUPABLE_FILTERS, Group, Photo } from '@/api/entities';
 import { requestFaceScan } from '@/lib/faceRecognition';
 import { useAsync } from '@/hooks/useAsync';
@@ -544,6 +544,15 @@ function InviteTab({
           <Button onClick={() => void copy()}><Copy size={16} /> {copied ? t.invite.copied : t.invite.copy}</Button>
         </div>
         <div className="flex flex-wrap gap-2">
+          {/* wa.me opens WhatsApp (app or web) with the message ready; the link gets a preview with the event name. */}
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(t.invite.whatsappText(groupName, url))}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1ebe5b]"
+          >
+            <MessageCircle size={16} /> {t.invite.whatsapp}
+          </a>
           {'share' in navigator && (
             <Button variant="secondary" onClick={() => void navigator.share({ title: t.invite.shareTitle, url }).catch(() => {})}>
               <Share2 size={16} /> {t.invite.share}
