@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import AuthShell from '@/components/AuthShell';
+import { useCaptcha } from '@/components/Captcha';
 import { Button, ErrorBanner, Field, Input, SuccessBanner, Spinner } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -14,11 +15,13 @@ export function ForgotPassword() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const captcha = useCaptcha();
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    const res = await sendPasswordReset(email);
+    const res = await sendPasswordReset(email, captcha.token);
+    captcha.reset();
     setSubmitting(false);
     if (res.error) setError(res.error);
     else setSent(true);
@@ -34,7 +37,8 @@ export function ForgotPassword() {
           <Field label={t.common.email}>
             <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
-          <Button type="submit" loading={submitting} className="w-full py-3">{t.auth.sendResetLink}</Button>
+          {captcha.element}
+          <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.sendResetLink}</Button>
         </form>
       )}
       <p className="mt-6 text-center text-sm">

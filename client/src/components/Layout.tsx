@@ -1,7 +1,7 @@
 // src/components/Layout.tsx — app shell for authenticated pages
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Home, Images, LogOut, Menu, ScanFace, Upload, User as UserIcon, Users, X } from 'lucide-react';
+import { Home, Images, LogOut, Menu, ScanFace, ShieldCheck, Upload, User as UserIcon, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useActivity } from '@/hooks/useActivity';
@@ -17,9 +17,11 @@ const NAV = [
   { to: '/me/photos', key: 'photosOfMe', icon: Images, end: false },
   { to: '/profile', key: 'profile', icon: UserIcon, end: false },
 ] as const;
+/** Guests (no account) only have their photos, their groups and their profile. */
+const GUEST_NAV_KEYS = new Set<string>(['groups', 'photosOfMe', 'profile']);
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { profile, user, signOut } = useAuth();
+  const { profile, user, isGuest, signOut } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -28,6 +30,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   useEffect(() => startActivityPolling(), []);
   const activity = useActivity();
   const badgeFor = (key: (typeof NAV)[number]['key']) => (key === 'groups' ? activity.total : 0);
+  const navItems = isGuest ? NAV.filter((item) => GUEST_NAV_KEYS.has(item.key)) : NAV;
   const badge = (n: number, className: string) =>
     n > 0 && (
       <span
@@ -40,13 +43,15 @@ export default function Layout({ children }: { children: ReactNode }) {
   const name = profile?.full_name || user?.email || '';
 
   const handleSignOut = async () => {
+    // A guest has no way back in: signing out loses access to their photos.
+    if (isGuest && !window.confirm(t.guest.signOutConfirm)) return;
     await signOut();
     navigate('/login', { replace: true });
   };
 
   const nav = (
     <nav className="flex-1 space-y-1 p-4">
-      {NAV.map((item) => (
+      {navItems.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
@@ -82,7 +87,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Avatar name={name} avatarKey={profile?.avatar_key} />
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-slate-900">{profile?.full_name || t.nav.yourAccount}</p>
-          <p className="truncate text-xs text-slate-500">{user?.email}</p>
+          <p className="truncate text-xs text-slate-500">{isGuest ? t.guest.badge : user?.email}</p>
         </div>
       </div>
       <button
@@ -133,15 +138,25 @@ export default function Layout({ children }: { children: ReactNode }) {
       )}
 
       <main className="p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:ms-64 md:p-8">
+        {isGuest && (
+          // Guests lose everything when the browser data goes: keep the way out visible.
+          <NavLink
+            to="/profile"
+            className="mx-auto mb-4 flex max-w-6xl items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 hover:bg-amber-100"
+          >
+            <ShieldCheck size={18} className="shrink-0" /> {t.saveAccount.banner}
+          </NavLink>
+        )}
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
 
       {/* Phone bottom bar: primary navigation within reach of the thumb. */}
       <nav
         aria-label={t.common.menu}
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
+        className="fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {NAV.map((item) => (
+        {navItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

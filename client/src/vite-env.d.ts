@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly VITE_PUBLIC_APP_URL?: string;
   /** Google API key for importing publicly shared Drive links (Drive API only). Optional: no key = feature hidden. */
   readonly VITE_GOOGLE_API_KEY?: string;
+  /** Cloudflare Turnstile site key. Set it when CAPTCHA is on in Supabase Auth; empty = no CAPTCHA. */
+  readonly VITE_TURNSTILE_SITE_KEY?: string;
 }
 
 interface ImportMeta {

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, Images, MapPin, Plus, Users } from 'lucide-react';
 import { Group } from '@/api/entities';
 import { useAsync } from '@/hooks/useAsync';
+import { useAuth } from '@/context/AuthContext';
 import { Badge, Button, EmptyState, ErrorBanner, Field, Input, Modal, PageHeader, Spinner, TextArea, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import GroupCover from '@/components/GroupCover';
@@ -83,18 +84,22 @@ export default function Groups() {
   const groups = useAsync(() => Group.list(), []);
   const activity = useActivity();
   const { t } = useI18n();
-  const creating = params.get('create') === '1';
+  // Guests (no account) can't start groups, and only see the photos they're in.
+  const { isGuest } = useAuth();
+  const creating = !isGuest && params.get('create') === '1';
   const closeCreate = () => setParams({}, { replace: true });
 
   return (
     <div>
       <PageHeader
         title={t.groups.title}
-        subtitle={t.groups.subtitle}
+        subtitle={isGuest ? t.guest.groupsSubtitle : t.groups.subtitle}
         actions={
-          <Button onClick={() => setParams({ create: '1' })}>
-            <Plus size={16} /> {t.groups.new}
-          </Button>
+          !isGuest && (
+            <Button onClick={() => setParams({ create: '1' })}>
+              <Plus size={16} /> {t.groups.new}
+            </Button>
+          )
         }
       />
       <ErrorBanner error={groups.error} onRetry={() => void groups.reload()} />
@@ -136,7 +141,9 @@ export default function Groups() {
                   {g.location && (
                     <span className="flex items-center gap-1"><MapPin size={13} /> {g.location}</span>
                   )}
-                  <span className="flex items-center gap-1"><Users size={13} /> {t.common.members(g.member_count)}</span>
+                  {!isGuest && (
+                    <span className="flex items-center gap-1"><Users size={13} /> {t.common.members(g.member_count)}</span>
+                  )}
                   <span className="flex items-center gap-1"><Images size={13} /> {t.common.photos(g.photo_count)}</span>
                 </div>
               </div>

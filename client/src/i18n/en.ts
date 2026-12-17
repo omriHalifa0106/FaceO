@@ -50,6 +50,7 @@ export const en = {
   },
 
   auth: {
+    continueWithGoogle: 'Continue with Google',
     signInTitle: 'Sign in',
     signInSubtitle: "Welcome back! Find every photo you're in.",
     forgotPassword: 'Forgot password?',
@@ -90,6 +91,32 @@ export const en = {
     selfieTitle: (name: string) => `Find your photos${name ? ` in ${name}` : ''}`,
     selfieSubtitle: "One selfie and FaceO finds the photos you're in, now and as new ones are uploaded.",
     skip: 'Skip for now',
+  },
+
+  saveAccount: {
+    title: 'Save your photos',
+    body: 'You are a guest: your photos stay on this device only. Save an account to keep them, on any device. Nothing you have is lost.',
+    google: 'Save with Google',
+    or: 'or',
+    emailButton: 'Save with e-mail',
+    checkEmail: (email: string) => `We sent a link to ${email}. Open it to finish saving your account, then set a password in your profile.`,
+    haveAccount: 'Already have an account?',
+    done: 'Your account is saved. Your photos are kept wherever you sign in.',
+    banner: 'You are a guest. Save your photos to an account so you do not lose them.',
+  },
+
+  guest: {
+    joinSubtitle: 'Find the photos you are in. No account needed: just a selfie.',
+    nameLabel: 'Your name (optional)',
+    nameHint: 'So the people at the event know who you are.',
+    findMyPhotos: 'Find my photos',
+    privacyNote: 'As a guest you only see the photos you are in. You can save them to an account later.',
+    haveAccount: 'I have an account',
+    createAccount: 'Create an account',
+    selfieSubtitle: 'One selfie and FaceO finds the photos you are in, now and as new ones are uploaded. Only you see them.',
+    badge: 'Guest (no account)',
+    groupsSubtitle: 'Events you joined. You see the photos you are in.',
+    signOutConfirm: 'You are a guest without an account: after signing out you cannot get back to your photos. Sign out anyway?',
   },
 
   home: {
@@ -448,6 +475,10 @@ export const en = {
   /** Messages produced by the data layer, the database and Supabase Auth. */
   errors: {
     exact: {
+      'This Google account already belongs to another FaceO account. Sign in with it instead.': 'This Google account already belongs to another FaceO account. Sign in with it instead.',
+      'Identity is already linked to another user': 'This Google account already belongs to another FaceO account. Sign in with it instead.',
+      'Create an account to start a group': 'Create an account to start a group',
+      'Create an account to upload photos': 'Create an account to upload photos',
       'You need to sign in first.': 'You need to sign in first.',
       'User already registered': 'An account with this email already exists. Sign in or reset your password.',
     } as Record<string, string>,

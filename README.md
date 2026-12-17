@@ -82,11 +82,26 @@ and the [Supabase CLI](https://supabase.com/docs/guides/cli).
    * `20261215000000_face_reembed.sql` — one-time re-embedding of faces made by the old browser model
    * `20261216000000_face_worker_cutover.sql` — part B: matching on 512-d, DB wakes the worker (pg_net + pg_cron).
      On a database with existing photos, follow the order in `worker/README.md`.
+   * `20261217000000_guest_access.sql` — guests without an account (anonymous sign-in from an invite):
+     they see only the photos they're in; unconverted guests are deleted after 30 days (pg_cron).
    *Or with the CLI:* `supabase link --project-ref <ref>` then `supabase db push`.
 2. **Authentication → URL Configuration**
    * Site URL: your production URL (e.g. `https://faceo.example.com`)
-   * Redirect URLs: `http://localhost:5173/**` and `https://faceo.example.com/**`
-     (needed for email confirmation and `/reset-password`).
+   * Redirect URLs: `http://localhost:5173/**`, `https://faceo.example.com/**` and
+     `com.faceo.app://auth-callback` (email confirmation, `/reset-password`, Google sign-in in the app).
+3. **Guests and Google sign-in**
+   * **Authentication → Sign In / Providers**: turn on *Allow anonymous sign-ins* (the
+     "Find my photos" button on invite pages) and *Allow manual linking* (a guest saves
+     their account with Google).
+   * **Google provider**: Google Cloud console → APIs & Services → Credentials → OAuth
+     client ID (*Web application*), authorised redirect URI
+     `https://<project-ref>.supabase.co/auth/v1/callback`. Paste the client ID and secret
+     into Supabase → Google.
+   * **CAPTCHA** (recommended, guest sign-in is open to anyone with an invite link):
+     Cloudflare → Turnstile → add a widget for your domain and `localhost`; put the
+     *site key* in `VITE_TURNSTILE_SITE_KEY` and deploy the app **first**, then
+     Supabase → Authentication → Attack Protection → enable CAPTCHA (Turnstile) with
+     the *secret key*. Once it's on, every sign-in, sign-up and reset needs a token.
 
 ### 2. Cloudflare R2
 

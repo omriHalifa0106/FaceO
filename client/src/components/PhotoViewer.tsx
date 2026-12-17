@@ -23,6 +23,8 @@ export interface ViewerContext {
   myRole: MemberRole;
   members: GroupMember[];
   guests: EventGuest[];
+  /** Guest without an account: sees only their own face, can only say "not me". */
+  isGuest?: boolean;
 }
 
 function personLabel(tag: TagWithPerson, tr: Dict): string {
@@ -162,6 +164,8 @@ export default function PhotoViewer<P extends Photo>({
   const currentError = actionError?.photoId === photo.id ? actionError.error : null;
   const currentNotice = notice?.photoId === photo.id ? notice.text : null;
   const isAdmin = context.myRole === 'owner' || context.myRole === 'admin';
+  // Guests only see their own face (RLS) and can only say "not me".
+  const isGuest = context.isGuest ?? false;
   const canDeletePhoto = isAdmin || photo.uploaded_by === context.myUserId;
   const taggedUserIds = new Set(tagList.map((t) => t.user_id).filter(Boolean));
 
@@ -331,11 +335,12 @@ export default function PhotoViewer<P extends Photo>({
               <Badge tone="amber">{tr.viewer.scanFailed}</Badge>
             ) : photo.face_status !== 'done' ? (
               <Badge tone="amber">{tr.viewer.notScanned}</Badge>
-            ) : (
+            ) : isGuest ? null : (
+              // A guest's tag list holds only their own face: the count would mislead.
               <Badge>{tr.common.faces(tagList.length)}</Badge>
             )}
           </div>
-          {photo.face_status === 'failed' && (
+          {photo.face_status === 'failed' && !isGuest && (
             <Button variant="secondary" className="w-full" loading={busy === 'retry'} onClick={onRetryScan}>
               <RefreshCw size={15} /> {tr.viewer.retryScan}
             </Button>
@@ -344,7 +349,7 @@ export default function PhotoViewer<P extends Photo>({
           {currentNotice && <SuccessBanner>{currentNotice}</SuccessBanner>}
           {!details.data && !details.error ? (
             <Spinner />
-          ) : tagList.length === 0 ? (
+          ) : isGuest ? null : tagList.length === 0 ? (
             <p className="text-sm text-slate-500">
               {photo.face_status === 'done' ? tr.viewer.noFacesFound : tr.viewer.notDetectedYet}
             </p>
@@ -409,7 +414,7 @@ export default function PhotoViewer<P extends Photo>({
           )}
 
           {/* A face the detector missed: box it by hand */}
-          {photo.face_status === 'done' && details.data &&
+          {photo.face_status === 'done' && details.data && !isGuest &&
             (markMode ? (
               <div className="space-y-2 rounded-xl border border-teal-100 bg-teal-50/60 p-3">
                 <p className="text-sm text-teal-900">{tr.viewer.markHint}</p>
@@ -452,12 +457,14 @@ export default function PhotoViewer<P extends Photo>({
                 <Button variant="secondary" className="flex-1" loading={busy === myTag.id} onClick={() => onNotMe(myTag)}>
                   <UserX size={15} /> {tr.viewer.notMe}
                 </Button>
-                <Button variant="secondary" className="flex-1" loading={busy === 'hide'} onClick={onHideMe}>
-                  <EyeOff size={15} /> {tr.viewer.hideMe}
-                </Button>
+                {!isGuest && (
+                  <Button variant="secondary" className="flex-1" loading={busy === 'hide'} onClick={onHideMe}>
+                    <EyeOff size={15} /> {tr.viewer.hideMe}
+                  </Button>
+                )}
               </div>
             </div>
-          ) : (
+          ) : isGuest ? null : (
             // Not recognised here: keep "hide me" available, but quiet.
             <button
               type="button"

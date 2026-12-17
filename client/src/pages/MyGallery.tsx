@@ -22,7 +22,7 @@ import { useI18n } from '@/i18n/I18nProvider';
 const PAGE_SIZE = 60;
 
 export default function MyGallery() {
-  const { profile } = useAuth();
+  const { profile, isGuest } = useAuth();
   const { t } = useI18n();
   const list = usePaged<PhotoWithGroup>((page) => Photo.listMine(page), [], PAGE_SIZE);
   const photos = list.items;
@@ -101,7 +101,7 @@ export default function MyGallery() {
         </>
       )}
 
-      {profile?.face_enrolled_at && (
+      {profile?.face_enrolled_at && !isGuest && (
         <div className="mt-6">
           <PossibleMatches groupId={null} onConfirmed={() => void list.reload()} />
         </div>
