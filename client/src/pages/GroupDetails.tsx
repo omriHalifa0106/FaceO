@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckSquare, Copy, Images, Link2, LogOut, QrCode, RefreshCw, ScanFace, Share2, Trash2, Upload, UserCircle, Users } from 'lucide-react';
-import { Group, Photo } from '@/api/entities';
+import { DEDUPABLE_FILTERS, Group, Photo } from '@/api/entities';
 import { requestFaceScan } from '@/lib/faceRecognition';
 import { useAsync } from '@/hooks/useAsync';
 import { useWaitingPhotos } from '@/hooks/useWaitingPhotos';
@@ -23,6 +23,7 @@ import PlanCard from '@/components/PlanCard';
 import { HAS_PUBLIC_APP_URL } from '@/lib/appUrl';
 import { isNativeApp } from '@/lib/native';
 import { useSelection } from '@/hooks/useSelection';
+import { useStoredFlag } from '@/hooks/useStoredFlag';
 import { getActivity, markGroupSeen } from '@/lib/activity';
 import { collectAllPages } from '@/lib/download';
 import { GroupForm } from '@/pages/Groups';
@@ -138,7 +139,14 @@ function PhotosTab({
     selection.clear();
     setFilterState(f);
   };
-  const list = usePaged<PhotoRow>((page) => Photo.listByGroup(groupId, filter, page), [groupId, filter], PAGE_SIZE);
+  const [hideSimilarPref, setHideSimilar] = useStoredFlag('faceo.hideSimilar');
+  const canDedupe = DEDUPABLE_FILTERS.includes(filter);
+  const hideSimilar = hideSimilarPref && canDedupe;
+  const list = usePaged<PhotoRow>(
+    (page) => Photo.listByGroup(groupId, filter, page, { hideSimilar }),
+    [groupId, filter, hideSimilar],
+    PAGE_SIZE,
+  );
   const photos = list.items;
   const [viewIndex, setViewIndex] = useState<number | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -219,11 +227,11 @@ function PhotosTab({
           )}
           {filter !== 'removal_requests' && (
             <DownloadPhotosButton
-              key={filter}
+              key={`${filter}-${hideSimilar}`}
               className="flex-1 sm:flex-none"
               label={t.download.groupButton[filter]}
               zipName={t.download.groupZip(groupName, filter)}
-              load={() => collectAllPages((page) => Photo.listByGroup(groupId, filter, page))}
+              load={() => collectAllPages((page) => Photo.listByGroup(groupId, filter, page, { hideSimilar }))}
             />
           )}
           {!context.isGuest && (
@@ -231,6 +239,21 @@ function PhotosTab({
           )}
         </div>
       </div>
+
+      {canDedupe && (
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-slate-600">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-teal-600"
+            checked={hideSimilarPref}
+            onChange={(e) => {
+              selection.clear();
+              setHideSimilar(e.target.checked);
+            }}
+          />
+          {t.photos.hideSimilar}
+        </label>
+      )}
 
       {context.isGuest && <GuestAccountHint groupId={groupId} />}
 

@@ -87,6 +87,10 @@ export interface Photo {
   processed_at: string | null;
   /** Original file of an imported photo, e.g. 'drive:<fileId>'; null for device uploads. */
   source_ref?: string | null;
+  /** 0..1, mostly sharpness (face worker); null for photos processed before it existed. */
+  quality?: number | null;
+  /** Set when a near-identical, better shot of the same moment exists: its id. */
+  dup_of?: UUID | null;
   created_at: string;
 }
 

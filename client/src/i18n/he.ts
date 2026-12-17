@@ -169,6 +169,7 @@ export const he: Dict = {
       no_faces: 'בלי אנשים',
       removal_requests: 'בקשות הסרה',
     },
+    hideSimilar: 'הסתר תמונות דומות (נשארת החדה ביותר)',
     upload: 'העלאה',
     uploadTitle: 'העלאת תמונות',
     findingFaces: (n) =>
@@ -373,6 +374,9 @@ export const he: Dict = {
     title: 'התמונות שלי',
     subtitle: 'כל התמונות, מכל הקבוצות שלך, שבהן זוהית.',
     searchAgain: 'חפש/י שוב',
+    sortLabel: 'מיון',
+    sortRecent: 'החדשות ביותר',
+    sortBest: 'הטובות ביותר קודם',
     notSetUpTitle: 'זיהוי הפנים לא מוגדר',
     notSetUpLink: 'הוסף/י סלפי',
     notSetUpRest: 'כדי ש-FaceO יוכל לזהות אותך.',

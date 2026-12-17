@@ -169,6 +169,7 @@ export const en = {
       no_faces: 'No people',
       removal_requests: 'Removal requests',
     },
+    hideSimilar: 'Hide similar shots (keep the sharpest)',
     upload: 'Upload',
     uploadTitle: 'Upload photos',
     findingFaces: (n: number) =>
@@ -373,6 +374,9 @@ export const en = {
     title: 'Photos of me',
     subtitle: 'Every photo, across all your groups, in which you were recognised.',
     searchAgain: 'Search again',
+    sortLabel: 'Sort',
+    sortRecent: 'Newest',
+    sortBest: 'Best first',
     notSetUpTitle: "Face recognition isn't set up",
     notSetUpLink: 'Add a selfie',
     notSetUpRest: 'so FaceO can recognise you.',
