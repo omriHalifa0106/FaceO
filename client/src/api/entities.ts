@@ -34,7 +34,7 @@ import type {
 
 /** Explicit profile columns — keeps any future sensitive column out of the app context. */
 export const PROFILE_COLUMNS =
-  'id, full_name, phone, avatar_key, face_enrolled_at, face_consent_at, face_consent_version, created_at, updated_at';
+  'id, full_name, phone, avatar_key, face_enrolled_at, face_consent_at, face_consent_version, is_guest, created_at, updated_at';
 const GROUP_COLUMNS = 'id, name, description, kind, event_date, location, invite_token, created_by, created_at, updated_at';
 const PHOTO_COLUMNS =
   'id, group_id, uploaded_by, storage_key, thumb_key, mime_type, size_bytes, width, height, taken_at, face_status, face_count, has_faces, processed_at, created_at';
@@ -213,7 +213,7 @@ export const Group = {
     return attempt(async () => {
       const { data, error } = await supabase
         .from('group_members')
-        .select('group_id, user_id, role, joined_at, user:users(id, full_name, avatar_key, face_enrolled_at)')
+        .select('group_id, user_id, role, joined_at, user:users(id, full_name, avatar_key, face_enrolled_at, is_guest)')
         .eq('group_id', groupId)
         .order('joined_at');
       if (error) throw error;
@@ -514,7 +514,7 @@ export const Tag = {
         .from('tags')
         // tags has two FKs to users (user_id, assigned_by): name the one we mean.
         .select(
-          `${TAG_COLUMNS}, user:users!tags_user_id_fkey(id, full_name, avatar_key), guest:event_guests(id, guest_number, display_name)`,
+          `${TAG_COLUMNS}, user:users!tags_user_id_fkey(id, full_name, avatar_key, is_guest), guest:event_guests(id, guest_number, display_name)`,
         )
         .eq('photo_id', photoId)
         .order('created_at');
