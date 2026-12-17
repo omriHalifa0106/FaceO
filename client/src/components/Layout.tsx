@@ -1,6 +1,6 @@
 // src/components/Layout.tsx — app shell for authenticated pages
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { Home, Images, LogOut, Menu, ScanFace, ShieldCheck, Upload, User as UserIcon, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useBackHandler } from '@/hooks/useBackHandler';
@@ -8,6 +8,7 @@ import { useActivity } from '@/hooks/useActivity';
 import { startActivityPolling } from '@/lib/activity';
 import { Avatar, cn } from '@/components/ui';
 import Logo from '@/components/Logo';
+import { useSignOut } from '@/components/SignOutDialog';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const NAV = [
@@ -21,9 +22,9 @@ const NAV = [
 const GUEST_NAV_KEYS = new Set<string>(['groups', 'photosOfMe', 'profile']);
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { profile, user, isGuest, signOut } = useAuth();
+  const { profile, user, isGuest } = useAuth();
   const { t } = useI18n();
-  const navigate = useNavigate();
+  const signOut = useSignOut();
   const [mobileOpen, setMobileOpen] = useState(false);
   useBackHandler(mobileOpen, () => setMobileOpen(false));
   // Layout only renders for signed-in users: poll "what's new" while it's mounted.
@@ -41,13 +42,6 @@ export default function Layout({ children }: { children: ReactNode }) {
       </span>
     );
   const name = profile?.full_name || user?.email || '';
-
-  const handleSignOut = async () => {
-    // A guest has no way back in: signing out loses access to their photos.
-    if (isGuest && !window.confirm(t.guest.signOutConfirm)) return;
-    await signOut();
-    navigate('/login', { replace: true });
-  };
 
   const nav = (
     <nav className="flex-1 space-y-1 p-4">
@@ -91,8 +85,12 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
       </div>
       <button
-        onClick={handleSignOut}
-        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
+        onClick={() => {
+          setMobileOpen(false);
+          signOut.request();
+        }}
+        disabled={signOut.busy}
+        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
       >
         <LogOut size={17} className="rtl:-scale-x-100" /> {t.nav.signOut}
       </button>
@@ -103,6 +101,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {signOut.dialog}
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 start-0 hidden w-64 flex-col border-e border-slate-200 bg-white md:flex">
         <div className="border-b border-slate-100 p-6">{logo}</div>
