@@ -83,7 +83,9 @@ and the [Supabase CLI](https://supabase.com/docs/guides/cli).
    * `20261216000000_face_worker_cutover.sql` — part B: matching on 512-d, DB wakes the worker (pg_net + pg_cron).
      On a database with existing photos, follow the order in `worker/README.md`.
    * `20261217000000_guest_access.sql` — guests without an account (anonymous sign-in from an invite):
-     they see only the photos they're in; unconverted guests are deleted after 30 days (pg_cron).
+     no uploads, members or other people's faces; unconverted guests are deleted after 30 days (pg_cron).
+   * `20261218000000_guest_sees_all_photos.sql` — guests see every photo of the events they joined.
+   * `20261218010000_guest_account_hint.sql` — tells a guest (yes/no, no names) that they look like a member with an account, so the app suggests signing in.
    *Or with the CLI:* `supabase link --project-ref <ref>` then `supabase db push`.
 2. **Authentication → URL Configuration**
    * Site URL: your production URL (e.g. `https://faceo.example.com`)

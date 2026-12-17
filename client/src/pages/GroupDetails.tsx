@@ -17,6 +17,7 @@ import DownloadPhotosButton from '@/components/DownloadPhotosButton';
 import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
 import PossibleMatches from '@/components/PossibleMatches';
+import GuestAccountHint from '@/components/GuestAccountHint';
 import InviteQr from '@/components/InviteQr';
 import PlanCard from '@/components/PlanCard';
 import { HAS_PUBLIC_APP_URL } from '@/lib/appUrl';
@@ -49,7 +50,7 @@ export default function GroupDetails() {
   const linkedPhotos = (useLocation().state as { linkedPhotos?: number } | null)?.linkedPhotos;
   const [params, setParams] = useSearchParams();
   const { group, members, guests, viewerContext, isAdmin } = useGroupData(groupId);
-  // Guests (no account) only see the photos they're in: no other tabs.
+  // Guests (no account) see the photos only: no people, members, invite or settings.
   const isGuest = viewerContext?.isGuest ?? false;
   const tab = isGuest ? 'photos' : (params.get('tab') as TabId) || 'photos';
   const { t } = useI18n();
@@ -197,7 +198,7 @@ function PhotosTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Chips scroll sideways on phones instead of wrapping into several rows. */}
         <div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:px-0 sm:pb-0">
-          {(context.isGuest ? [] : [...FILTERS, ...(context.myRole === 'member' ? [] : ADMIN_FILTERS)]).map((f) => (
+          {[...FILTERS, ...(context.myRole === 'member' || context.isGuest ? [] : ADMIN_FILTERS)].map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
@@ -231,6 +232,8 @@ function PhotosTab({
         </div>
       </div>
 
+      {context.isGuest && <GuestAccountHint groupId={groupId} />}
+
       {news && (
         <Card className="flex flex-wrap items-center justify-between gap-3 border-teal-100 bg-teal-50/60">
           <p className="text-sm font-medium text-teal-900">{t.activity.line(news.new_photos, news.new_photos_of_me)}</p>
@@ -246,7 +249,7 @@ function PhotosTab({
           {t.photos.findingFaces(waitingCount)}
         </Card>
       )}
-      {waiting.failed.length > 0 && (
+      {waiting.failed.length > 0 && !context.isGuest && (
         <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-100 bg-amber-50/60">
           <div className="flex items-center gap-2 text-sm text-amber-900">
             <ScanFace size={18} className="shrink-0" />
