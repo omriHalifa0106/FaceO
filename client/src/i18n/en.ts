@@ -230,6 +230,8 @@ export const en = {
     copyFailed: 'Copy failed — select the link and copy it manually.',
     share: 'Share',
     shareTitle: 'Join on FaceO',
+    whatsapp: 'Send on WhatsApp',
+    whatsappText: (group: string, url: string) => `Photos from ${group} are on FaceO. Open the link, take one selfie, and see the photos you're in:\n${url}`,
     reset: 'Reset link',
     resetConfirm: 'Create a new link? The current link will stop working.',
     modes: { link: 'Link', qr: 'QR code' },

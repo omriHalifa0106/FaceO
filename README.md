@@ -219,6 +219,12 @@ and Preview). They are baked into the build, so redeploy after changing them.
 | `VITE_PUBLIC_APP_URL` | `https://faceo-photos.pages.dev` |
 | `VITE_FACE_WORKER_URL` | the face worker's Modal address (see `worker/README.md`) |
 
+**Invite link previews.** `client/functions/join/[token].ts` is a Pages Function: when
+someone pastes an invite link in WhatsApp, the preview shows the event name. It reads
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the same variables (Pages passes
+them to Functions too) and needs `20261217000000_guest_access.sql` (invite preview open
+to the anon role). Without them it serves the plain page.
+
 **3. Allow the new address** (replace with your real address):
 
 * Supabase → *Authentication → URL Configuration*: **Site URL**
