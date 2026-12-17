@@ -5,6 +5,7 @@ Flow per photo (see migration 20261214000000_face_worker_v2.sql):
   R2 get original       -> pipeline.analyze (faces, rotation, thumbnail)
   R2 put thumbnail      -> only if the photo has none; a failure here is not fatal
   worker_ingest_photo_v2 (faces, size, thumbnail uploaded?) -> tags, status 'done'
+  worker_set_photo_quality (hash, quality) -> near-duplicate grouping; not fatal
 On any error: worker_fail_photo (status 'failed'); the photo is claimed again
 until face_worker_max_attempts().
 """
@@ -95,6 +96,7 @@ class Worker:
                     p_height=analysis.height,
                     p_thumbnail=thumbnail_uploaded,
                 ) or []
+                self._store_quality(result.photo_id, analysis)
             result.ok = True
         except Exception as err:
             result.error = f"{type(err).__name__}: {err}"[:500]
@@ -106,6 +108,18 @@ class Worker:
                     log.exception("could not mark photo %s failed (lease will expire)", result.photo_id)
         result.seconds = round(time.perf_counter() - started, 3)
         return result
+
+    def _store_quality(self, photo_id: str, analysis: Analysis) -> None:
+        """Hash + quality for near-duplicates and "best first". The faces are already
+        saved: a failure here (e.g. the migration is not applied yet) only logs."""
+        if analysis.phash is None or analysis.quality is None:
+            return
+        try:
+            self.rpc.call(  # type: ignore[union-attr]
+                "worker_set_photo_quality", p_photo_id=photo_id, p_phash=analysis.phash, p_quality=analysis.quality
+            )
+        except Exception as err:
+            log.warning("could not store quality for %s: %s", photo_id, err)
 
     # -- the queue ---------------------------------------------------------------
     def run_queue(self, sleep=time.sleep) -> list[JobResult]:

@@ -12,6 +12,8 @@ export interface Profile {
   /** When the user agreed to biometric processing (required to enroll). */
   face_consent_at: string | null;
   face_consent_version: string | null;
+  /** Joined from an invite without an account (anonymous sign-in). Set by the database. */
+  is_guest: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -55,7 +57,7 @@ export interface GroupMember {
   user_id: UUID;
   role: MemberRole;
   joined_at: string;
-  user: Pick<Profile, 'id' | 'full_name' | 'avatar_key' | 'face_enrolled_at'> | null;
+  user: Pick<Profile, 'id' | 'full_name' | 'avatar_key' | 'face_enrolled_at' | 'is_guest'> | null;
 }
 
 export interface InvitePreview {
@@ -87,6 +89,10 @@ export interface Photo {
   processed_at: string | null;
   /** Original file of an imported photo, e.g. 'drive:<fileId>'; null for device uploads. */
   source_ref?: string | null;
+  /** 0..1, mostly sharpness (face worker); null for photos processed before it existed. */
+  quality?: number | null;
+  /** Set when a near-identical, better shot of the same moment exists: its id. */
+  dup_of?: UUID | null;
   created_at: string;
 }
 
@@ -182,7 +188,7 @@ export interface Tag {
 }
 
 export interface TagWithPerson extends Tag {
-  user: Pick<Profile, 'id' | 'full_name' | 'avatar_key'> | null;
+  user: Pick<Profile, 'id' | 'full_name' | 'avatar_key' | 'is_guest'> | null;
   guest: Pick<EventGuest, 'id' | 'guest_number' | 'display_name'> | null;
 }
 
@@ -197,6 +203,8 @@ export interface GroupPerson {
   sample_storage_key: string | null;
   sample_thumb_key: string | null;
   sample_box: FaceBox | null;
+  /** Member who joined as a guest without an account. */
+  is_guest: boolean;
 }
 
 export type PersonRef = { userId: UUID } | { guestId: UUID };

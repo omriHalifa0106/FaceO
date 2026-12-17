@@ -117,3 +117,35 @@ def test_run_queue_respects_per_run_cap():
 def test_run_queue_refused_in_dry_run():
     with pytest.raises(RuntimeError):
         Worker(replace(SETTINGS, dry_run=True), FakeStorage(), FakeRpc(), FakePipeline()).run_queue()
+
+
+class QualityPipeline(FakePipeline):
+    def analyze(self, data, thumbnail=True):
+        return replace(super().analyze(data, thumbnail), phash=-42, quality=0.7)
+
+
+def test_quality_is_stored_after_ingest():
+    rpc = FakeRpc()
+    res = Worker(SETTINGS, FakeStorage(), rpc, QualityPipeline()).process(photo(1))
+    assert res.ok
+    assert [c[0] for c in rpc.calls] == ["worker_ingest_photo_v2", "worker_set_photo_quality"]
+    assert rpc.calls[-1][1] == {"p_photo_id": "p1", "p_phash": -42, "p_quality": 0.7}
+
+
+def test_quality_failure_does_not_fail_the_photo():
+    class BrokenQualityRpc(FakeRpc):
+        def call(self, fn, **params):
+            if fn == "worker_set_photo_quality":
+                raise RuntimeError("function does not exist")
+            return super().call(fn, **params)
+
+    rpc = BrokenQualityRpc()
+    res = Worker(SETTINGS, FakeStorage(), rpc, QualityPipeline()).process(photo(1))
+    assert res.ok and not res.error
+    assert [c[0] for c in rpc.calls] == ["worker_ingest_photo_v2"]
+
+
+def test_no_quality_rpc_without_hash():
+    rpc = FakeRpc()
+    Worker(SETTINGS, FakeStorage(), rpc, FakePipeline()).process(photo(1))
+    assert "worker_set_photo_quality" not in [c[0] for c in rpc.calls]

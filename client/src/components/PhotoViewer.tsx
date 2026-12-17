@@ -10,6 +10,7 @@ import { usePhotoDetails } from '@/hooks/usePhotoDetails';
 import { Badge, Button, ErrorBanner, Modal, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import GuestSavePrompt from '@/components/GuestSavePrompt';
+import { memberName } from '@/lib/people';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { Dict } from '@/i18n/en';
 import type { EventGuest, FaceBox, GroupMember, MemberRole, Photo, TagWithPerson, UUID } from '@/types';
@@ -29,7 +30,7 @@ export interface ViewerContext {
 }
 
 function personLabel(tag: TagWithPerson, tr: Dict): string {
-  if (tag.user) return tag.user.full_name || tr.common.member;
+  if (tag.user) return memberName(tag.user, tr);
   if (tag.guest) return tag.guest.display_name || tr.common.guestName(tag.guest.guest_number);
   return tr.common.unknown;
 }
@@ -381,7 +382,7 @@ export default function PhotoViewer<P extends Photo>({
                             .filter((m) => m.user_id === t.user_id || !taggedUserIds.has(m.user_id))
                             .map((m) => (
                               <option key={m.user_id} value={`u:${m.user_id}`}>
-                                {m.user?.full_name || tr.common.member}
+                                {memberName(m.user, tr)}
                                 {m.user_id === context.myUserId ? ` (${tr.common.me})` : ''}
                               </option>
                             ))}
