@@ -20,6 +20,9 @@ class PhotoStorage(Protocol):
     def put_thumbnail(self, key: str, data: bytes) -> None: ...
 
 
+THUMB_CACHE_CONTROL = "public, max-age=31536000, immutable"
+
+
 class R2Storage:
     """Read originals / write thumbnails with the S3 API (no public-URL rate limits)."""
 
@@ -44,7 +47,14 @@ class R2Storage:
         return obj["Body"].read()
 
     def put_thumbnail(self, key: str, data: bytes) -> None:
-        self._s3.put_object(Bucket=self._bucket, Key=key, Body=data, ContentType="image/jpeg")
+        self._s3.put_object(
+            Bucket=self._bucket,
+            Key=key,
+            Body=data,
+            ContentType="image/jpeg",
+            # Keys are unique and never rewritten: browsers and any CDN in front may keep it for good.
+            CacheControl=THUMB_CACHE_CONTROL,
+        )
 
 
 class PublicReadOnlyStorage:

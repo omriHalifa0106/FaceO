@@ -4,9 +4,11 @@ import '@/index.css'
 import App from '@/App'
 import { initNativeBackButton } from '@/lib/native'
 import { initNativeAuthCallback } from '@/lib/oauth'
+import { preconnectPhotoHost } from '@/lib/supabaseClient'
 
 void initNativeBackButton()
 void initNativeAuthCallback()
+preconnectPhotoHost()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
