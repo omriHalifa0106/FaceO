@@ -31,6 +31,7 @@ export default function Home() {
   return (
     <div>
       <PageHeader
+        docTitle={t.nav.home}
         title={t.home.greeting(profile?.full_name?.split(' ')[0] ?? '')}
         subtitle={t.home.subtitle}
       />
@@ -51,7 +52,7 @@ export default function Home() {
       {activity.byGroup.size > 0 && (
         <section className="mb-6 overflow-hidden rounded-2xl border border-teal-100 bg-white shadow-sm" aria-labelledby="whats-new">
           <h2 id="whats-new" className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 font-semibold text-slate-900">
-            <Bell size={18} className="text-teal-600" /> {t.activity.title}
+            <Bell size={18} className="text-teal-700" /> {t.activity.title}
           </h2>
           <ul className="divide-y divide-slate-100">
             {[...activity.byGroup.values()].map((a) => (
@@ -76,7 +77,7 @@ export default function Home() {
             to={a.to}
             className={
               a.primary
-                ? 'flex flex-col items-center gap-2 rounded-2xl bg-teal-600 px-4 py-5 text-sm font-medium text-white shadow-sm transition hover:bg-teal-700'
+                ? 'flex flex-col items-center gap-2 rounded-2xl bg-teal-700 px-4 py-5 text-sm font-medium text-white shadow-sm transition hover:bg-teal-800'
                 : 'flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-teal-400'
             }
           >
@@ -87,7 +88,7 @@ export default function Home() {
       </div>
 
       {mine.data && mine.data.length > 0 && (
-        <Link to="/me/photos" className="mb-8 block text-sm font-medium text-teal-700 hover:underline">
+        <Link to="/me/photos" className="mb-8 flex min-h-11 items-center text-sm font-medium text-teal-700 hover:underline">
           {t.home.recognisedLink}
         </Link>
       )}

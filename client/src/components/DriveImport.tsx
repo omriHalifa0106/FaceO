@@ -73,7 +73,7 @@ export default function DriveImport({
     return (
       <div className="space-y-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
         <p className="flex items-start gap-2 font-semibold text-slate-800">
-          <FolderOpen size={18} className="mt-0.5 shrink-0 text-teal-600" />
+          <FolderOpen size={18} className="mt-0.5 shrink-0 text-teal-700" />
           <span className="min-w-0 break-words">{t.drive.found(fresh.length, listing.name)}</span>
         </p>
         <ul className="space-y-1 text-xs text-slate-500">

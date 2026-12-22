@@ -1,6 +1,6 @@
 // src/components/Layout.tsx — app shell for authenticated pages
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Home, Images, LogOut, Menu, ScanFace, ShieldCheck, Upload, User as UserIcon, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useBackHandler } from '@/hooks/useBackHandler';
@@ -9,6 +9,7 @@ import { startActivityPolling } from '@/lib/activity';
 import { Avatar, cn } from '@/components/ui';
 import Logo from '@/components/Logo';
 import { useSignOut } from '@/components/SignOutDialog';
+import GuestLimits from '@/components/GuestLimits';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const NAV = [
@@ -25,6 +26,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { profile, user, isGuest } = useAuth();
   const { t } = useI18n();
   const signOut = useSignOut();
+  // A guest who opened a members-only page was redirected here (App.tsx Protected).
+  const guestBlocked = !!(useLocation().state as { guestBlocked?: boolean } | null)?.guestBlocked;
   const [mobileOpen, setMobileOpen] = useState(false);
   useBackHandler(mobileOpen, () => setMobileOpen(false));
   // Layout only renders for signed-in users: poll "what's new" while it's mounted.
@@ -44,7 +47,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const name = profile?.full_name || user?.email || '';
 
   const nav = (
-    <nav className="flex-1 space-y-1 p-4">
+    <nav className="space-y-1 p-4">
       {navItems.map((item) => (
         <NavLink
           key={item.to}
@@ -67,14 +70,14 @@ export default function Layout({ children }: { children: ReactNode }) {
   );
 
   const footer = (
-    <div className="border-t border-slate-100 p-4">
+    <div className="shrink-0 border-t border-slate-100 p-4">
       {profile && !profile.face_enrolled_at && (
         <NavLink
           to="/profile"
           onClick={() => setMobileOpen(false)}
-          className="mb-3 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800"
+          className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm font-medium leading-snug text-amber-900 hover:bg-amber-100"
         >
-          <ScanFace size={16} /> {t.nav.setUpFace}
+          <ScanFace size={18} className="mt-px shrink-0" aria-hidden /> <span>{t.nav.setUpFace}</span>
         </NavLink>
       )}
       <div className="mb-3 flex items-center gap-3 px-1">
@@ -90,7 +93,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           signOut.request();
         }}
         disabled={signOut.busy}
-        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
       >
         <LogOut size={17} className="rtl:-scale-x-100" /> {t.nav.signOut}
       </button>
@@ -104,15 +107,16 @@ export default function Layout({ children }: { children: ReactNode }) {
       {signOut.dialog}
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 start-0 hidden w-64 flex-col border-e border-slate-200 bg-white md:flex">
-        <div className="border-b border-slate-100 p-6">{logo}</div>
-        {nav}
+        <div className="shrink-0 border-b border-slate-100 p-6">{logo}</div>
+        {/* Only the links scroll, so account + sign out stay on screen on short windows. */}
+        <div className="min-h-0 flex-1 overflow-y-auto">{nav}</div>
         {footer}
       </aside>
 
       {/* Mobile top bar + drawer (account actions); main navigation is the bottom bar. */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
         {logo}
-        <button onClick={() => setMobileOpen((o) => !o)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={t.common.menu}>
+        <button onClick={() => setMobileOpen((o) => !o)} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label={t.common.menu}>
           {mobileOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
       </header>
@@ -126,7 +130,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
               {logo}
-              <button onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={t.common.close}>
+              <button onClick={() => setMobileOpen(false)} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label={t.common.close}>
                 <X size={22} />
               </button>
             </div>
@@ -145,6 +149,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           >
             <ShieldCheck size={18} className="shrink-0" /> {t.saveAccount.banner}
           </NavLink>
+        )}
+        {isGuest && guestBlocked && (
+          <div className="mx-auto mb-4 max-w-6xl rounded-xl border border-slate-200 bg-white px-4 py-1" role="status">
+            <GuestLimits text={t.guestLimits.blocked} />
+          </div>
         )}
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>

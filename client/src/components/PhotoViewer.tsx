@@ -407,7 +407,7 @@ export default function PhotoViewer<P extends Photo>({
                         <button
                           onClick={() => void run(t.id, () => TagApi.remove(t.id))}
                           disabled={busy === t.id}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600"
                           title={tr.viewer.removeTag}
                         >
                           <UserMinus size={16} />
@@ -415,7 +415,7 @@ export default function PhotoViewer<P extends Photo>({
                       )}
                     </div>
                     {t.source === 'auto' && t.match_distance != null && (
-                      <p className="mt-1 text-[11px] text-slate-400">{tr.viewer.autoMatched(t.match_distance.toFixed(2))}</p>
+                      <p className="mt-1 text-[11px] text-slate-500">{tr.viewer.autoMatched(t.match_distance.toFixed(2))}</p>
                     )}
                   </li>
                 );

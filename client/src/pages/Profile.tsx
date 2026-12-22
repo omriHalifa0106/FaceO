@@ -7,7 +7,10 @@ import { uploadAvatar } from '@/lib/storage';
 import FaceEnrollment from '@/components/FaceEnrollment';
 import SaveAccount from '@/components/SaveAccount';
 import LegalLinks from '@/components/LegalLinks';
-import { Avatar, Button, Card, ErrorBanner, Field, Input, PageHeader, SuccessBanner, cn } from '@/components/ui';
+import AccountCard from '@/components/AccountCard';
+import PasswordStrength from '@/components/PasswordStrength';
+import { Avatar, Button, Card, ErrorBanner, Field, Input, PasswordInput, PageHeader, SuccessBanner, cn } from '@/components/ui';
+import { MIN_PASSWORD } from '@/lib/validate';
 import type { AppError } from '@/lib/result';
 import { LANGUAGES, useI18n } from '@/i18n/I18nProvider';
 
@@ -32,6 +35,7 @@ export default function Profile() {
   const [password, setPassword] = useState('');
   const [pwMsg, setPwMsg] = useState<string | null>(null);
   const [pwErr, setPwErr] = useState<AppError | string | null>(null);
+  const [pwFieldErr, setPwFieldErr] = useState<string | null>(null);
   const [pwSaving, setPwSaving] = useState(false);
 
   // Back from saving a guest account with Google: a guest who never typed a
@@ -74,7 +78,9 @@ export default function Profile() {
   const savePassword = async (e: FormEvent) => {
     e.preventDefault();
     setPwMsg(null);
-    if (password.length < 8) return setPwErr(t.common.passwordTooShort(8));
+    const invalid = !password ? t.forms.passwordRequired : password.length < MIN_PASSWORD ? t.common.passwordTooShort(MIN_PASSWORD) : null;
+    setPwFieldErr(invalid);
+    if (invalid) return (e.currentTarget as HTMLFormElement).querySelector('input')?.focus();
     setPwSaving(true);
     const res = await updatePassword(password);
     setPwSaving(false);
@@ -134,15 +140,15 @@ export default function Profile() {
           {detailsMsg && <SuccessBanner>{detailsMsg}</SuccessBanner>}
           {!isGuest && (
             <Field label={t.common.email}>
-              <Input value={user?.email ?? ''} disabled className="bg-slate-50 text-slate-500" />
+              <Input type="email" value={user?.email ?? ''} disabled className="bg-slate-50 text-slate-500" />
             </Field>
           )}
           <Field label={t.common.fullName}>
-            <Input required maxLength={100} value={details.full_name} onChange={(e) => setDetails((d) => ({ ...d, full_name: e.target.value }))} />
+            <Input required maxLength={100} placeholder={t.forms.examples.fullName} value={details.full_name} onChange={(e) => setDetails((d) => ({ ...d, full_name: e.target.value }))} />
           </Field>
           {!isGuest && (
-            <Field label={t.common.phone}>
-              <Input type="tel" maxLength={32} value={details.phone} onChange={(e) => setDetails((d) => ({ ...d, phone: e.target.value }))} />
+            <Field label={t.auth.phoneOptional} hint={t.profile.phoneHint}>
+              <Input type="tel" autoComplete="tel" maxLength={32} placeholder={t.forms.examples.phone} value={details.phone} onChange={(e) => setDetails((d) => ({ ...d, phone: e.target.value }))} />
             </Field>
           )}
           <Button type="submit" loading={saving}>{t.common.save}</Button>
@@ -174,15 +180,18 @@ export default function Profile() {
 
       <Card className={cn(isGuest && 'hidden')}>
         <h2 className="mb-4 font-semibold text-slate-900">{t.profile.passwordSection}</h2>
-        <form onSubmit={savePassword} className="space-y-4">
+        <form onSubmit={savePassword} noValidate className="space-y-4">
           <ErrorBanner error={pwErr} />
           {pwMsg && <SuccessBanner>{pwMsg}</SuccessBanner>}
-          <Field label={t.auth.newPassword} hint={t.common.minPassword(8)}>
-            <Input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Field label={t.auth.newPassword} error={pwFieldErr}>
+            <PasswordInput autoComplete="new-password" aria-describedby={password ? 'profile-password-rules' : undefined} value={password} onChange={(e) => { setPwFieldErr(null); setPassword(e.target.value); }} />
           </Field>
+          {password && <PasswordStrength id="profile-password-rules" password={password} email={user?.email ?? ''} />}
           <Button type="submit" loading={pwSaving}>{t.profile.updatePassword}</Button>
         </form>
       </Card>
+
+      {!isGuest && <AccountCard />}
 
       <LegalLinks className="justify-center" />
     </div>

@@ -1,10 +1,21 @@
 // src/components/ui.tsx — small shared UI primitives (Tailwind)
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import { useBackHandler } from '@/hooks/useBackHandler';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import type { AppError } from '@/lib/result';
 import { currentLocale, useI18n } from '@/i18n/I18nProvider';
 
@@ -13,7 +24,9 @@ export const cn = clsx;
 // -----------------------------------------------------------------------------
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-teal-600 text-white hover:bg-teal-700 disabled:bg-teal-300',
+  // teal-700: white on teal-600 is 3.7:1, under WCAG AA for 14px text (4.5:1); teal-700 is 5.4:1.
+  // Disabled: slate-600 on slate-300 (5.1:1) instead of white on teal-300 (1.5:1).
+  primary: 'bg-teal-700 text-white hover:bg-teal-800 disabled:bg-slate-300 disabled:text-slate-600',
   secondary: 'bg-white text-slate-700 border border-slate-200 hover:border-teal-400 disabled:opacity-50',
   danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
   ghost: 'text-slate-600 hover:bg-slate-100 disabled:opacity-50',
@@ -43,44 +56,113 @@ export function Button({
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/**
+ * A labelled form control. The single child (Input, TextArea, select) gets
+ * aria-describedby for the hint and the error, and aria-invalid when there is
+ * an error, so screen readers read them and the field is highlighted.
+ */
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  /** Inline error for this field (already translated). */
+  error?: string | null;
+  children: ReactNode;
+}) {
+  const id = useId();
+  // The error usually restates the hint ("at least 8 characters"), so it replaces it.
+  const showHint = hint && !error;
+  const hintId = showHint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const child = isValidElement(children) ? (children as ReactElement<Record<string, unknown>>) : null;
+  // Keep a description the control already points at (e.g. password rules below the field).
+  const own = child?.props['aria-describedby'] as string | undefined;
+  const describedBy = [errorId, hintId, own].filter(Boolean).join(' ') || undefined;
+  const controlId = (child?.props.id as string | undefined) ?? `${id}-control`;
+  const control = child
+    ? cloneElement(child, {
+        id: controlId,
+        'aria-describedby': describedBy,
+        'aria-invalid': error ? true : undefined,
+      })
+    : children;
+  // label/htmlFor rather than wrapping: a button inside the control (show
+  // password) must not become part of the field's accessible name.
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
-    </label>
+    <div>
+      <label htmlFor={child ? controlId : undefined} className="mb-1 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      {control}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
+      {showHint && <span id={hintId} className="mt-1 block text-xs text-slate-500">{hint}</span>}
+    </div>
   );
 }
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+/** Red line under a control; give the control aria-describedby={id}. */
+export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <input
-      {...rest}
-      className={cn(
-        'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30',
-        className,
-      )}
-    />
+    <span id={id} className="mt-1 flex items-start gap-1 text-xs font-medium text-red-700">
+      <AlertCircle size={14} className="mt-px shrink-0" aria-hidden />
+      <span>{children}</span>
+    </span>
+  );
+}
+
+/** Move focus to the first field marked invalid (after React has rendered the errors). */
+export function focusFirstInvalid(form: HTMLFormElement | null) {
+  requestAnimationFrame(() => form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+}
+
+const CONTROL =
+  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/30';
+
+/**
+ * Emails, phone numbers, links and passwords are typed left to right even in
+ * Hebrew; in an RTL page they stay aligned with the label (to the right).
+ */
+const LTR_TYPES = new Set(['email', 'tel', 'url', 'password']);
+
+export function Input({ className, dir, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  const ltr = LTR_TYPES.has(rest.type ?? '');
+  return <input {...rest} dir={dir ?? (ltr ? 'ltr' : undefined)} className={cn(CONTROL, ltr && 'rtl:text-right', className)} />;
+}
+
+/** Password field with a show/hide button (the button sits at the line's end in either language). */
+export function PasswordInput({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const { t, dir } = useI18n();
+  const [shown, setShown] = useState(false);
+  // The input itself is always LTR, so pad the physical side the button is on.
+  const side = dir === 'rtl' ? 'left-0' : 'right-0';
+  return (
+    <div className="relative">
+      <Input {...rest} type={shown ? 'text' : 'password'} dir="ltr" className={cn(dir === 'rtl' ? 'pl-12 text-right' : 'pr-12', className)} />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? t.common.hidePassword : t.common.showPassword}
+        aria-pressed={shown}
+        className={cn('absolute top-0 flex h-full w-11 items-center justify-center rounded-xl text-slate-500 hover:text-slate-800', side)}
+      >
+        {shown ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+      </button>
+    </div>
   );
 }
 
 export function TextArea({ className, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      {...rest}
-      className={cn(
-        'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30',
-        className,
-      )}
-    />
-  );
+  return <textarea {...rest} className={cn(CONTROL, className)} />;
 }
 
 export function Spinner({ label }: { label?: string }) {
   const { t } = useI18n();
   return (
-    <div className="flex items-center justify-center gap-2 py-12 text-slate-400" role="status">
+    <div className="flex items-center justify-center gap-2 py-12 text-slate-500" role="status">
       <Loader2 className="animate-spin" size={20} />
       <span className="text-sm">{label ?? t.common.loading}</span>
     </div>
@@ -90,7 +172,7 @@ export function Spinner({ label }: { label?: string }) {
 export function ErrorBanner({ error, onRetry }: { error: AppError | string | null | undefined; onRetry?: () => void }) {
   const { t, translateError } = useI18n();
   if (!error) return null;
-  const message = translateError(typeof error === 'string' ? error : error.message);
+  const message = typeof error === 'string' ? translateError(error) : translateError(error.message, error.code);
   return (
     <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700" role="alert">
       <AlertCircle size={18} className="mt-0.5 shrink-0" />
@@ -127,7 +209,19 @@ export function Card({ className, children }: { className?: string; children: Re
   return <div className={cn('rounded-2xl border border-slate-100 bg-white p-5 shadow-sm', className)}>{children}</div>;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+/** docTitle: the tab title, when the heading is not plain text (or not what the tab should say). */
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  docTitle,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  docTitle?: string | null;
+}) {
+  useDocumentTitle(docTitle ?? (typeof title === 'string' ? title : null));
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">

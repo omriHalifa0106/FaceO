@@ -138,7 +138,7 @@ export default function FaceEnrollment() {
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
-        <ScanFace className="mt-0.5 shrink-0 text-teal-600" />
+        <ScanFace className="mt-0.5 shrink-0 text-teal-700" />
         <div className="text-sm text-slate-600">
           {status.data === 'outdated' && !profile?.face_enrolled_at && (
             <p className="mb-1 font-medium text-amber-800">{t.face.outdated}</p>

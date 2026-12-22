@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Badge, Button, EmptyState, ErrorBanner, Field, Input, Modal, PageHeader, Spinner, TextArea, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
 import GroupCover from '@/components/GroupCover';
+import GuestLimits from '@/components/GuestLimits';
 import { useActivity } from '@/hooks/useActivity';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { GroupKind } from '@/types';
@@ -64,12 +65,12 @@ export function GroupForm({
             <Input type="date" value={values.event_date} onChange={(e) => setValues((v) => ({ ...v, event_date: e.target.value }))} />
           </Field>
           <Field label={t.groups.location}>
-            <Input maxLength={200} value={values.location} onChange={(e) => setValues((v) => ({ ...v, location: e.target.value }))} />
+            <Input maxLength={200} placeholder={t.forms.examples.location} value={values.location} onChange={(e) => setValues((v) => ({ ...v, location: e.target.value }))} />
           </Field>
         </div>
       )}
       <Field label={t.groups.descriptionOptional}>
-        <TextArea rows={3} maxLength={2000} value={values.description} onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))} />
+        <TextArea rows={3} maxLength={2000} placeholder={t.forms.examples.groupDescription} value={values.description} onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))} />
       </Field>
       <Button type="submit" loading={saving} className="w-full">
         {submitLabel}
@@ -102,13 +103,14 @@ export default function Groups() {
           )
         }
       />
+      <GuestLimits text={t.guestLimits.groups} className="-mt-3 mb-5" />
       <ErrorBanner error={groups.error} onRetry={() => void groups.reload()} />
 
       {groups.loading ? (
         <Spinner />
       ) : !groups.data?.length ? (
         <EmptyState icon={<Users size={40} />} title={t.groups.emptyTitle}>
-          {t.groups.emptyBody}
+          {isGuest ? t.guestLimits.groupsEmpty : t.groups.emptyBody}
         </EmptyState>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

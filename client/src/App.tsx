@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import Layout from '@/components/Layout';
+import { useResetTitleOnNavigate } from '@/hooks/useDocumentTitle';
 import { Spinner } from '@/components/ui';
 
 import Login from '@/pages/Login';
@@ -18,6 +19,7 @@ import MyGallery from '@/pages/MyGallery';
 import Profile from '@/pages/Profile';
 import JoinGroup from '@/pages/JoinGroup';
 import Legal from '@/pages/Legal';
+import NotFound from '@/pages/NotFound';
 
 /** Where a guest (no account) lands: everything they can see is "photos of me". */
 const GUEST_HOME = '/me/photos';
@@ -31,11 +33,20 @@ function Protected({ children, guestOk = false }: { children: ReactNode; guestOk
   const location = useLocation();
   if (isLoadingAuth) return <Spinner />;
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  if (isGuest && !guestOk) return <Navigate to={GUEST_HOME} replace />;
+  // Say why, once, on the page they land on (Layout shows it).
+  if (isGuest && !guestOk) return <Navigate to={GUEST_HOME} replace state={{ guestBlocked: true }} />;
   return <Layout>{children}</Layout>;
 }
 
+/** "/": a guest has no dashboard; their home is their photos (no "needs an account" notice). */
+function HomeRoute() {
+  const { isGuest } = useAuth();
+  if (isGuest) return <Navigate to={GUEST_HOME} replace />;
+  return <Protected><Home /></Protected>;
+}
+
 function AppRoutes() {
+  useResetTitleOnNavigate();
   return (
     <Routes>
       {/* Public */}
@@ -48,7 +59,7 @@ function AppRoutes() {
       <Route path="/terms" element={<Legal doc="terms" />} />
 
       {/* Authenticated */}
-      <Route path="/" element={<Protected><Home /></Protected>} />
+      <Route path="/" element={<HomeRoute />} />
       <Route path="/groups" element={<Protected guestOk><Groups /></Protected>} />
       <Route path="/groups/:groupId" element={<Protected guestOk><GroupDetails /></Protected>} />
       <Route path="/groups/:groupId/people/:kind/:personId" element={<Protected><FolderScreen /></Protected>} />
@@ -56,7 +67,7 @@ function AppRoutes() {
       <Route path="/me/photos" element={<Protected guestOk><MyGallery /></Protected>} />
       <Route path="/profile" element={<Protected guestOk><Profile /></Protected>} />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

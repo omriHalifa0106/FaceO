@@ -4,7 +4,7 @@
 // joins and asks for a selfie. A guest only ever sees the photos they're in.
 // "I have an account" / "Create an account" go through the usual pages and
 // come back here.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Calendar, ScanFace, Users } from 'lucide-react';
 import { Group } from '@/api/entities';
@@ -16,7 +16,7 @@ import GoogleButton from '@/components/GoogleButton';
 import LegalNote from '@/components/LegalAgreement';
 import QuickSelfie from '@/components/QuickSelfie';
 import { Button, ErrorBanner, Field, Input, Spinner, formatDate } from '@/components/ui';
-import { rememberGuestInvite } from '@/lib/guestInvite';
+import { forgetGuestInvite, isRememberedGuestInvite, rememberGuestInvite } from '@/lib/guestInvite';
 import { signInWithGoogle } from '@/lib/oauth';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -38,6 +38,12 @@ export default function JoinGroup() {
 
   // Works signed out too (the token is the secret); reloads after signing in for is_member.
   const preview = useAsync(() => Group.invitePreview(token), [token, isAuthenticated]);
+
+  // A real account has come back to the invite it was saved for: done with it.
+  // Otherwise every later sign-in on this device would land in this event again.
+  useEffect(() => {
+    if (isAuthenticated && !isGuest && isRememberedGuestInvite(token)) forgetGuestInvite();
+  }, [isAuthenticated, isGuest, token]);
 
   if (isLoadingAuth) return <Spinner />;
 
@@ -89,7 +95,7 @@ export default function JoinGroup() {
       <AuthShell title={t.join.invalidTitle}>
         <ErrorBanner error={preview.error} />
         <p className="text-sm text-slate-600">{t.join.invalidBody}</p>
-        <Link to="/" className="mt-4 inline-block font-semibold text-teal-600 hover:underline">{t.join.goHome}</Link>
+        <Link to="/" className="mt-4 inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">{t.join.goHome}</Link>
       </AuthShell>
     );
   }
@@ -116,7 +122,7 @@ export default function JoinGroup() {
           className="space-y-4"
         >
           <Field label={t.guest.nameLabel} hint={t.guest.nameHint}>
-            <Input maxLength={100} autoComplete="name" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+            <Input maxLength={100} autoComplete="name" placeholder={t.forms.examples.guestName} value={guestName} onChange={(e) => setGuestName(e.target.value)} />
           </Field>
           {captcha.element}
           <Button type="submit" className="w-full py-3.5 text-base" loading={joining} disabled={!captcha.ready}>
@@ -139,8 +145,8 @@ export default function JoinGroup() {
           />
         </div>
         <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
-          <Link to="/login" state={back} className="font-semibold text-teal-600 hover:underline">{t.guest.haveAccount}</Link>
-          <Link to="/register" state={back} className="font-semibold text-teal-600 hover:underline">{t.guest.createAccount}</Link>
+          <Link to="/login" state={back} className="inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">{t.guest.haveAccount}</Link>
+          <Link to="/register" state={back} className="inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">{t.guest.createAccount}</Link>
         </div>
       </AuthShell>
     );

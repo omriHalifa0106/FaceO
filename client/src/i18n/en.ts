@@ -35,7 +35,47 @@ export const en = {
     faces: (n: number) => plural(n, 'face', 'faces'),
     guestName: (n: number) => `Guest ${n}`,
     minPassword: (n: number) => `At least ${n} characters`,
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     passwordTooShort: (n: number) => `Password must be at least ${n} characters.`,
+  },
+
+  /** Inline form validation. */
+  password: {
+    rulesTitle: 'Password rules:',
+    ruleLength: (n: number) => `At least ${n} characters (required)`,
+    ruleMixed: 'Letters and numbers',
+    ruleLong: '12 characters or more',
+    ruleNotPersonal: 'Not your email name or a common password',
+    recommended: '(recommended)',
+    met: 'done',
+    strength: ['', 'Strength: weak', 'Strength: fair', 'Strength: good', 'Strength: strong'],
+  },
+
+  forms: {
+    /** Example values shown inside empty fields (never instead of a label). */
+    examples: {
+      email: 'name@example.com',
+      fullName: 'e.g. Dana Cohen',
+      guestName: 'e.g. Dana',
+      phone: '+972 50 123 4567',
+      location: 'e.g. Tel Aviv',
+      groupDescription: 'e.g. Photos from the ceremony and the party',
+    },
+    nameRequired: 'Enter your name.',
+    emailRequired: 'Enter your email address.',
+    emailInvalid: 'This email address does not look right. Check it for typos.',
+    passwordRequired: 'Enter your password.',
+    confirmRequired: 'Type the password again.',
+  },
+
+  notFound: {
+    title: 'Page not found',
+    body: 'This address does not exist in FaceO. The link may be mistyped or out of date.',
+    home: 'Go to the home page',
+    signIn: 'Go to sign in',
+    groups: 'My groups',
+    inviteHint: 'Got an invite link that does not open? Ask the person who sent it for a new one.',
   },
 
   nav: {
@@ -64,6 +104,8 @@ export const en = {
     phoneOptional: 'Phone (optional)',
     confirmPassword: 'Confirm password',
     passwordsDontMatch: 'Passwords do not match.',
+    returnToPage: 'After you sign in, you will go back to the page you were opening.',
+    returnToInvite: 'After you sign in, you will go back to the event you joined as a guest, so your account joins it too.',
     createAccount: 'Create account',
     haveAccount: 'Already have an account?',
     checkEmailTitle: 'Check your email',
@@ -170,6 +212,13 @@ export const en = {
     signOutAnyway: 'Sign out anyway',
   },
 
+  guestLimits: {
+    group: 'Uploading photos, inviting people and seeing who else is in each photo need an account.',
+    groups: 'Creating your own groups and events needs an account.',
+    groupsEmpty: 'Open an invite link someone sent you to join an event.',
+    blocked: 'That page needs an account. As a guest you can see your events and your photos.',
+  },
+
   guestRegister: {
     title: 'Save your guest account',
     body: 'You are signed in as a guest. Saving an account keeps the same events, face profile and photos, and your name stays as it is.',
@@ -222,14 +271,26 @@ export const en = {
       removal_requests: 'Removal requests',
     },
     hideSimilar: 'Hide similar shots (keep the sharpest)',
+    similarHidden: (n: number) => `${plural(n, 'similar shot', 'similar shots')} hidden.`,
+    noSimilarFound: 'No similar shots found in this group. Only photos added after this feature was introduced are compared.',
     upload: 'Upload',
     uploadTitle: 'Upload photos',
     findingFaces: (n: number) =>
       `Finding faces in ${plural(n, 'photo', 'photos')} on our server. You can close the app; they'll be tagged automatically.`,
     scanFailed: (n: number) => `${plural(n, 'photo', 'photos')} could not be scanned for faces.`,
     tryAgain: 'Try again',
-    emptyAll: 'No photos yet',
-    emptyFiltered: 'No photos match this filter',
+    /** Empty grid, per filter: what is missing, and what would fill it. */
+    emptyTitle: {
+      all: 'No photos yet',
+      mine: 'No photos of you yet',
+      with_others: 'No photos of you with others yet',
+      no_faces: 'No photos without people',
+      removal_requests: 'No removal requests',
+    },
+    emptyGuestHint: 'Photos show up here as soon as they are uploaded.',
+    emptyMineEnrolledHint: 'When a photo you are in is uploaded, it shows up here by itself.',
+    emptyNoFacesHint: 'Photos in which no faces were found show up here.',
+    emptyRemovalHint: 'When someone asks to be hidden from a photo, it shows up here.',
     emptyMineHint: 'Make sure your face profile is set up (Profile & face). New photos of you then show up here by themselves.',
     emptyUploadHint: 'Upload the first photos of this event.',
     badgePending: 'Pending',
@@ -289,6 +350,22 @@ export const en = {
     noPublicUrl: "The site's public address isn't set yet (VITE_PUBLIC_APP_URL), so this link and QR code won't work for others.",
   },
 
+  account: {
+    planTitle: 'Plans and upgrades',
+    planBody: 'Plans belong to each group (event), not to your account. Group admins see a group\'s plan, limits and usage under Settings on the group page.',
+    seeGroups: 'My groups',
+    upgradeContact: 'Ask about upgrading a group',
+    upgradeSubject: 'FaceO: upgrading a group',
+    dataTitle: 'Your data and account',
+    dataBody: 'You can ask for a copy of your data or for your account to be deleted. Requests go to our privacy contact by email.',
+    requestCopy: 'Request a copy of my data',
+    requestDelete: 'Request account deletion',
+    copySubject: 'FaceO: copy of my data',
+    deleteSubject: 'FaceO: delete my account',
+    requestBody: (email: string) => `Account email: ${email}\n\n`,
+    deleteNote: 'Your face profile can be deleted right away above, under face recognition.',
+  },
+
   plan: {
     loading: 'Plan',
     title: (name: string) => `Plan: ${name}`,
@@ -300,6 +377,7 @@ export const en = {
     passEnds: (date: string) => `Event pass valid until ${date}; free limits apply after that.`,
     keptUntil: (date: string) => `Photos are kept until ${date}.`,
     keptForever: 'Photos are kept with no time limit.',
+    upgradeHint: 'Need more photos, members or time? Contact us to upgrade this group.',
   },
   settings: {
     saveChanges: 'Save changes',
@@ -429,6 +507,9 @@ export const en = {
   gallery: {
     title: 'Photos of me',
     subtitle: 'Every photo, across all your groups, in which you were recognised.',
+    count: (n: number) => (n > 0 ? `${plural(n, 'photo', 'photos')} so far.` : ''),
+    tabMine: 'My photos',
+    tabMaybe: 'Maybe you?',
     searchAgain: 'Search again',
     sortLabel: 'Sort',
     sortRecent: 'Newest',
@@ -442,6 +523,7 @@ export const en = {
   },
 
   profile: {
+    phoneHint: 'With country code, e.g. +972 50 123 4567. FaceO does not use it to contact you; members of your groups may be able to see it.',
     title: 'Profile & face',
     welcome: 'Welcome to FaceO! One last step: add a selfie below so we can find you in group photos.',
     faceSection: 'Face recognition',
@@ -548,7 +630,34 @@ export const en = {
       'You need to sign in first.': 'You need to sign in first.',
       'User already registered': 'An account with this email already exists. Sign in or reset your password.',
     } as Record<string, string>,
-    patterns: [] as Array<[RegExp, (...groups: string[]) => string]>,
+    /**
+     * Supabase Auth error codes (AuthApiError.code), used when the message
+     * itself has no translation: their wording changes between versions.
+     */
+    byCode: {
+      weak_password: 'This password is too weak. Use at least 8 characters and mix letters and numbers.',
+      same_password: 'The new password must be different from the old one.',
+      email_address_invalid: 'This email address is not valid.',
+      email_address_not_authorized: 'Emails cannot be sent to this address. Use a different email.',
+      email_exists: 'An account with this email already exists. Sign in or reset your password.',
+      user_already_exists: 'An account with this email already exists. Sign in or reset your password.',
+      invalid_credentials: 'Wrong email or password.',
+      email_not_confirmed: 'This email is not confirmed yet. Check your inbox.',
+      over_email_send_rate_limit: 'Too many emails were sent. Try again later.',
+      over_request_rate_limit: 'Too many attempts. Wait a few minutes and try again.',
+      captcha_failed: 'The security check failed. Complete it again and retry.',
+      signup_disabled: 'New sign-ups are closed right now.',
+      email_provider_disabled: 'Signing up with email is turned off right now. Use Google instead.',
+      validation_failed: 'Some details are not valid. Check the form and try again.',
+      session_expired: 'Your session has expired. Sign in again.',
+      request_timeout: 'The server took too long to answer. Try again.',
+    } as Record<string, string>,
+    /** Shown instead of an untranslated server message (the raw text goes to the console in dev). */
+    authFallback: 'Something went wrong. Try again in a moment.',
+    patterns: [
+      [/^For security purposes, you can only request this after (\d+) seconds?\.?$/, (s) => `For security, wait ${s} seconds and try again.`],
+      [/^Password should be at least (\d+) characters\.?$/, (n) => `Password must be at least ${n} characters.`],
+    ] as Array<[RegExp, (...groups: string[]) => string]>,
   },
 };
 

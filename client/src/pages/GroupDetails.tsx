@@ -18,6 +18,7 @@ import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
 import PossibleMatches from '@/components/PossibleMatches';
 import GuestAccountHint from '@/components/GuestAccountHint';
+import GuestLimits from '@/components/GuestLimits';
 import InviteQr from '@/components/InviteQr';
 import PlanCard from '@/components/PlanCard';
 import { HAS_PUBLIC_APP_URL } from '@/lib/appUrl';
@@ -57,7 +58,7 @@ export default function GroupDetails() {
   const tab = isGuest ? 'photos' : (params.get('tab') as TabId) || 'photos';
   const { t } = useI18n();
   const back = (
-    <Link to="/groups" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-teal-600">
+    <Link to="/groups" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-teal-700">
       <ArrowLeft size={16} className="rtl:-scale-x-100" /> {t.groups.backToGroups}
     </Link>
   );
@@ -94,15 +95,27 @@ export default function GroupDetails() {
       />
       {linkedPhotos !== undefined && <div className="mb-5"><SuccessBanner>{t.face.saved(linkedPhotos)}</SuccessBanner></div>}
       {g.description && <p className="-mt-3 mb-5 max-w-3xl whitespace-pre-line text-sm text-slate-600">{g.description}</p>}
-      {isGuest && <p className="-mt-3 mb-5 max-w-3xl text-sm text-slate-600">{t.guest.accessNote}</p>}
+      {isGuest && (
+        <div className="-mt-3 mb-5 max-w-3xl space-y-1">
+          <p className="text-sm text-slate-600">{t.guest.accessNote}</p>
+          <GuestLimits text={t.guestLimits.group} />
+        </div>
+      )}
 
-      <div className={cn('mb-6 flex gap-1 overflow-x-auto border-b border-slate-200', isGuest && 'hidden')}>
+      {/* Scrolls sideways on narrow phones, without a visible scrollbar. The baseline is
+          an inset shadow: a border plus -mb-px tabs overflowed by 1px and showed a scrollbar. */}
+      <div
+        className={cn(
+          'mb-6 flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-slate-200)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          isGuest && 'hidden',
+        )}
+      >
         {TABS.map((tabDef) => (
           <button
             key={tabDef.id}
             onClick={() => setParams({ tab: tabDef.id }, { replace: true })}
             className={cn(
-              '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium',
+              'flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium',
               tab === tabDef.id ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-800',
             )}
           >
@@ -136,14 +149,19 @@ function PhotosTab({
 }) {
   const [filter, setFilterState] = useState<PhotoFilter>('all');
   const selection = useSelection<PhotoRow>();
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const setFilter = (f: PhotoFilter) => {
     selection.clear();
     setFilterState(f);
   };
-  const [hideSimilarPref, setHideSimilar] = useStoredFlag('faceo.hideSimilar');
+  const [hideSimilarPref, setHideSimilar] = useStoredFlag('faceo.hideSimilar', user?.id);
   const canDedupe = DEDUPABLE_FILTERS.includes(filter);
   const hideSimilar = hideSimilarPref && canDedupe;
+  // Say what the switch did: "N similar shots hidden", or that none were found.
+  const hiddenSimilar = useAsync(
+    () => (hideSimilar ? Photo.countHiddenSimilar(groupId, filter) : Promise.resolve({ data: null, error: null })),
+    [groupId, filter, hideSimilar],
+  );
   const list = usePaged<PhotoRow>(
     (page) => Photo.listByGroup(groupId, filter, page, { hideSimilar }),
     [groupId, filter, hideSimilar],
@@ -214,7 +232,7 @@ function PhotosTab({
               onClick={() => setFilter(f)}
               className={cn(
                 'shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition',
-                filter === f ? 'bg-teal-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400',
+                filter === f ? 'bg-teal-700 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400',
               )}
             >
               {t.photos.filters[f]}
@@ -234,6 +252,8 @@ function PhotosTab({
               label={t.download.groupButton[filter]}
               zipName={t.download.groupZip(groupName, filter)}
               load={() => collectAllPages((page) => Photo.listByGroup(groupId, filter, page, { hideSimilar }))}
+              // Nothing in this filter: nothing to download.
+              disabled={!list.loading && photos.length === 0}
             />
           )}
           {!context.isGuest && (
@@ -255,6 +275,11 @@ function PhotosTab({
           />
           {t.photos.hideSimilar}
         </label>
+      )}
+      {hideSimilar && hiddenSimilar.data !== null && hiddenSimilar.data !== undefined && (
+        <p className="-mt-3 text-xs text-slate-500" role="status">
+          {hiddenSimilar.data > 0 ? t.photos.similarHidden(hiddenSimilar.data) : t.photos.noSimilarFound}
+        </p>
       )}
 
       {context.isGuest && <GuestAccountHint groupId={groupId} />}
@@ -290,10 +315,18 @@ function PhotosTab({
       {list.loading && photos.length === 0 ? (
         <Spinner />
       ) : photos.length === 0 ? (
-        <EmptyState icon={<Images size={40} />} title={filter === 'all' ? t.photos.emptyAll : t.photos.emptyFiltered}>
+        <EmptyState icon={<Images size={40} />} title={t.photos.emptyTitle[filter]}>
           {filter === 'mine' || filter === 'with_others'
-            ? t.photos.emptyMineHint
-            : t.photos.emptyUploadHint}
+            ? profile?.face_enrolled_at
+              ? t.photos.emptyMineEnrolledHint
+              : t.photos.emptyMineHint
+            : filter === 'no_faces'
+              ? t.photos.emptyNoFacesHint
+              : filter === 'removal_requests'
+                ? t.photos.emptyRemovalHint
+                : context.isGuest
+                  ? t.photos.emptyGuestHint
+                  : t.photos.emptyUploadHint}
         </EmptyState>
       ) : (
         <>
@@ -447,7 +480,7 @@ function MembersTab({
               )}
               {isAdmin && !isMe && m.role !== 'owner' && (
                 <button
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600"
                   title={t.members.removeTitle}
                   disabled={busy === m.user_id}
                   onClick={() => window.confirm(t.members.removeConfirm(name)) && void act(m.user_id, () => Group.removeMember(groupId, m.user_id))}

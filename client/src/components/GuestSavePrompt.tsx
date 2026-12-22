@@ -15,7 +15,7 @@ export default function GuestSavePrompt() {
       <p className="flex min-w-0 flex-1 items-start gap-2 text-sm text-teal-900">
         <ShieldCheck size={18} className="mt-0.5 shrink-0" /> {t.saveNudge.body}
       </p>
-      <Link to="/profile" className="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">
+      <Link to="/profile" className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">
         {t.saveNudge.button}
       </Link>
     </div>

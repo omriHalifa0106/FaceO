@@ -1,5 +1,5 @@
 // src/pages/Login.tsx
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import type { AppError } from '@/lib/result';
@@ -9,7 +9,8 @@ import GoogleButton from '@/components/GoogleButton';
 import LegalNote from '@/components/LegalAgreement';
 import { guestInvitePath } from '@/lib/guestInvite';
 import { signInWithGoogle, takeNativeAuthError } from '@/lib/oauth';
-import { Button, ErrorBanner, Field, Input } from '@/components/ui';
+import { Button, ErrorBanner, Field, Input, PasswordInput, focusFirstInvalid } from '@/components/ui';
+import { hasErrors, isEmail, type FieldErrors } from '@/lib/validate';
 import { useI18n } from '@/i18n/I18nProvider';
 
 export default function Login() {
@@ -26,6 +27,8 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors<'email' | 'password'>>({});
+  const formRef = useRef<HTMLFormElement>(null);
 
   // A guest may still sign in to a real account (that replaces the guest session;
   // their own face profile finds them in the photos again).
@@ -33,25 +36,40 @@ export default function Login() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const next = {
+      email: !email.trim() ? t.forms.emailRequired : isEmail(email) ? undefined : t.forms.emailInvalid,
+      password: password ? undefined : t.forms.passwordRequired,
+    };
+    setErrors(next);
+    if (hasErrors(next)) return focusFirstInvalid(formRef.current);
     setSubmitting(true);
     const res = await signIn(email, password, captcha.token);
     captcha.reset();
     setSubmitting(false);
-    if (!res.error) navigate(from, { replace: true });
+    if (!res.error) return navigate(from, { replace: true });
+    // Don't leave a wrong password in the field: clear it and let the user retype.
+    setPassword('');
+    formRef.current?.querySelector<HTMLInputElement>('input[autocomplete="current-password"]')?.focus();
   };
 
   return (
     <AuthShell title={t.auth.signInTitle} subtitle={t.auth.signInSubtitle}>
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-4">
         <ErrorBanner error={googleError || authError} />
-        <Field label={t.common.email}>
-          <Input type="email" autoComplete="email" required value={email} onChange={(e) => { clearAuthError(); setEmail(e.target.value); }} />
+        {/* Say where sign-in leads when it isn't the home page, so it doesn't look random. */}
+        {from !== '/' && (
+          <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600" role="note">
+            {from.startsWith('/join/') ? t.auth.returnToInvite : t.auth.returnToPage}
+          </p>
+        )}
+        <Field label={t.common.email} error={errors.email}>
+          <Input type="email" placeholder={t.forms.examples.email} autoComplete="email" required value={email} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, email: undefined })); setEmail(e.target.value); }} />
         </Field>
-        <Field label={t.common.password}>
-          <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => { clearAuthError(); setPassword(e.target.value); }} />
+        <Field label={t.common.password} error={errors.password}>
+          <PasswordInput autoComplete="current-password" required value={password} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, password: undefined })); setPassword(e.target.value); }} />
         </Field>
         <div className="text-end text-sm">
-          <Link to="/forgot-password" className="text-teal-600 hover:underline">{t.auth.forgotPassword}</Link>
+          <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-teal-700 hover:underline">{t.auth.forgotPassword}</Link>
         </div>
         {captcha.element}
         <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.signIn}</Button>
@@ -72,7 +90,7 @@ export default function Login() {
       <LegalNote />
       <p className="mt-6 text-center text-sm text-slate-500">
         {t.auth.newHere}{' '}
-        <Link to="/register" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.createAccountLink}</Link>
+        <Link to="/register" state={location.state} className="inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">{t.auth.createAccountLink}</Link>
       </p>
     </AuthShell>
   );
