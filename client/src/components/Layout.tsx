@@ -47,7 +47,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const name = profile?.full_name || user?.email || '';
 
   const nav = (
-    <nav className="flex-1 space-y-1 p-4">
+    <nav className="space-y-1 p-4">
       {navItems.map((item) => (
         <NavLink
           key={item.to}
@@ -70,14 +70,14 @@ export default function Layout({ children }: { children: ReactNode }) {
   );
 
   const footer = (
-    <div className="border-t border-slate-100 p-4">
+    <div className="shrink-0 border-t border-slate-100 p-4">
       {profile && !profile.face_enrolled_at && (
         <NavLink
           to="/profile"
           onClick={() => setMobileOpen(false)}
-          className="mb-3 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800"
+          className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm font-medium leading-snug text-amber-900 hover:bg-amber-100"
         >
-          <ScanFace size={16} /> {t.nav.setUpFace}
+          <ScanFace size={18} className="mt-px shrink-0" aria-hidden /> <span>{t.nav.setUpFace}</span>
         </NavLink>
       )}
       <div className="mb-3 flex items-center gap-3 px-1">
@@ -93,7 +93,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           signOut.request();
         }}
         disabled={signOut.busy}
-        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
       >
         <LogOut size={17} className="rtl:-scale-x-100" /> {t.nav.signOut}
       </button>
@@ -107,8 +107,9 @@ export default function Layout({ children }: { children: ReactNode }) {
       {signOut.dialog}
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 start-0 hidden w-64 flex-col border-e border-slate-200 bg-white md:flex">
-        <div className="border-b border-slate-100 p-6">{logo}</div>
-        {nav}
+        <div className="shrink-0 border-b border-slate-100 p-6">{logo}</div>
+        {/* Only the links scroll, so account + sign out stay on screen on short windows. */}
+        <div className="min-h-0 flex-1 overflow-y-auto">{nav}</div>
         {footer}
       </aside>
 
