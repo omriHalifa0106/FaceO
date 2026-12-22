@@ -1,6 +1,6 @@
 // src/components/Layout.tsx — app shell for authenticated pages
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Home, Images, LogOut, Menu, ScanFace, ShieldCheck, Upload, User as UserIcon, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useBackHandler } from '@/hooks/useBackHandler';
@@ -9,6 +9,7 @@ import { startActivityPolling } from '@/lib/activity';
 import { Avatar, cn } from '@/components/ui';
 import Logo from '@/components/Logo';
 import { useSignOut } from '@/components/SignOutDialog';
+import GuestLimits from '@/components/GuestLimits';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const NAV = [
@@ -25,6 +26,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { profile, user, isGuest } = useAuth();
   const { t } = useI18n();
   const signOut = useSignOut();
+  // A guest who opened a members-only page was redirected here (App.tsx Protected).
+  const guestBlocked = !!(useLocation().state as { guestBlocked?: boolean } | null)?.guestBlocked;
   const [mobileOpen, setMobileOpen] = useState(false);
   useBackHandler(mobileOpen, () => setMobileOpen(false));
   // Layout only renders for signed-in users: poll "what's new" while it's mounted.
@@ -145,6 +148,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           >
             <ShieldCheck size={18} className="shrink-0" /> {t.saveAccount.banner}
           </NavLink>
+        )}
+        {isGuest && guestBlocked && (
+          <div className="mx-auto mb-4 max-w-6xl rounded-xl border border-slate-200 bg-white px-4 py-1" role="status">
+            <GuestLimits text={t.guestLimits.blocked} />
+          </div>
         )}
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
