@@ -11,6 +11,7 @@ import { MailCheck, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import GoogleButton from '@/components/GoogleButton';
 import { Button, Card, ErrorBanner, Field, Input, SuccessBanner } from '@/components/ui';
+import { isEmail } from '@/lib/validate';
 import { linkGoogle, takeNativeAuthError } from '@/lib/oauth';
 import { guestInvitePath } from '@/lib/guestInvite';
 import type { AppError } from '@/lib/result';
@@ -26,6 +27,7 @@ export default function SaveAccount({ bare = false }: { bare?: boolean }) {
   const [sending, setSending] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
   // An error from the Google round trip: the native callback stores it, the web one lands in authError.
   const [error, setError] = useState<AppError | string | null>(() => takeNativeAuthError());
 
@@ -40,6 +42,9 @@ export default function SaveAccount({ bare = false }: { bare?: boolean }) {
   const onEmail = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    const invalid = !email.trim() ? t.forms.emailRequired : isEmail(email) ? null : t.forms.emailInvalid;
+    setEmailError(invalid);
+    if (invalid) return (e.currentTarget as HTMLFormElement).querySelector('input')?.focus();
     setSending(true);
     const res = await convertGuestWithEmail(email);
     setSending(false);
@@ -60,9 +65,9 @@ export default function SaveAccount({ bare = false }: { bare?: boolean }) {
           <>
             <GoogleButton label={t.saveAccount.google} loading={googleBusy} onClick={() => void onGoogle()} />
             <p className="text-center text-xs text-slate-500">{t.saveAccount.or}</p>
-            <form onSubmit={onEmail} className="space-y-3">
-              <Field label={t.common.email}>
-                <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <form onSubmit={onEmail} noValidate className="space-y-3">
+              <Field label={t.common.email} error={emailError}>
+                <Input type="email" required autoComplete="email" value={email} onChange={(e) => { setEmailError(null); setEmail(e.target.value); }} />
               </Field>
               <Button type="submit" className="w-full" loading={sending}>{t.saveAccount.emailButton}</Button>
             </form>

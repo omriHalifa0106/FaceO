@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import AuthShell from '@/components/AuthShell';
 import { useCaptcha } from '@/components/Captcha';
 import { Button, ErrorBanner, Field, Input, SuccessBanner, Spinner } from '@/components/ui';
+import { isEmail, MIN_PASSWORD } from '@/lib/validate';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -15,10 +16,14 @@ export function ForgotPassword() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const captcha = useCaptcha();
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const invalid = !email.trim() ? t.forms.emailRequired : isEmail(email) ? null : t.forms.emailInvalid;
+    setEmailError(invalid);
+    if (invalid) return (e.currentTarget as HTMLFormElement).querySelector('input')?.focus();
     setSubmitting(true);
     const res = await sendPasswordReset(email, captcha.token);
     captcha.reset();
@@ -32,10 +37,10 @@ export function ForgotPassword() {
       {sent ? (
         <SuccessBanner>{t.auth.resetSent(email)}</SuccessBanner>
       ) : (
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
           <ErrorBanner error={error} />
-          <Field label={t.common.email}>
-            <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label={t.common.email} error={emailError}>
+            <Input type="email" required autoComplete="email" value={email} onChange={(e) => { setEmailError(null); setEmail(e.target.value); }} />
           </Field>
           {captcha.element}
           <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.sendResetLink}</Button>
@@ -54,7 +59,8 @@ export function ResetPassword() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<AppError | string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (isLoadingAuth) return <Spinner />;
@@ -70,7 +76,9 @@ export function ResetPassword() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (password.length < 8) return setError(t.common.passwordTooShort(8));
+    const invalid = !password ? t.forms.passwordRequired : password.length < MIN_PASSWORD ? t.common.passwordTooShort(MIN_PASSWORD) : null;
+    setFieldError(invalid);
+    if (invalid) return (e.currentTarget as HTMLFormElement).querySelector('input')?.focus();
     setSubmitting(true);
     const res = await updatePassword(password);
     setSubmitting(false);
@@ -80,10 +88,10 @@ export function ResetPassword() {
 
   return (
     <AuthShell title={t.auth.newPasswordTitle}>
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
         <ErrorBanner error={error} />
-        <Field label={t.auth.newPassword} hint={t.common.minPassword(8)}>
-          <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Field label={t.auth.newPassword} hint={t.common.minPassword(MIN_PASSWORD)} error={fieldError}>
+          <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => { setFieldError(null); setPassword(e.target.value); }} />
         </Field>
         <Button type="submit" loading={submitting} className="w-full py-3">{t.auth.savePassword}</Button>
       </form>

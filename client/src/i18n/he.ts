@@ -39,6 +39,14 @@ export const he: Dict = {
     passwordTooShort: (n) => `הסיסמה חייבת להכיל לפחות ${n} תווים.`,
   },
 
+  forms: {
+    nameRequired: 'יש להזין שם.',
+    emailRequired: 'יש להזין כתובת אימייל.',
+    emailInvalid: 'כתובת האימייל לא נראית תקינה. כדאי לבדוק שאין בה טעות הקלדה.',
+    passwordRequired: 'יש להזין סיסמה.',
+    confirmRequired: 'יש להקליד את הסיסמה שוב.',
+  },
+
   nav: {
     short: { home: 'בית', groups: 'קבוצות', upload: 'העלאה', photosOfMe: 'התמונות שלי', profile: 'פרופיל' },
     home: 'בית',
