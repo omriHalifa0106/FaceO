@@ -102,13 +102,20 @@ export default function GroupDetails() {
         </div>
       )}
 
-      <div className={cn('mb-6 flex gap-1 overflow-x-auto border-b border-slate-200', isGuest && 'hidden')}>
+      {/* Scrolls sideways on narrow phones, without a visible scrollbar. The baseline is
+          an inset shadow: a border plus -mb-px tabs overflowed by 1px and showed a scrollbar. */}
+      <div
+        className={cn(
+          'mb-6 flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-slate-200)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          isGuest && 'hidden',
+        )}
+      >
         {TABS.map((tabDef) => (
           <button
             key={tabDef.id}
             onClick={() => setParams({ tab: tabDef.id }, { replace: true })}
             className={cn(
-              '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium',
+              'flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium',
               tab === tabDef.id ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-800',
             )}
           >
