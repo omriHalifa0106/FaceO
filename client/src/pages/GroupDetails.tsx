@@ -94,6 +94,7 @@ export default function GroupDetails() {
       />
       {linkedPhotos !== undefined && <div className="mb-5"><SuccessBanner>{t.face.saved(linkedPhotos)}</SuccessBanner></div>}
       {g.description && <p className="-mt-3 mb-5 max-w-3xl whitespace-pre-line text-sm text-slate-600">{g.description}</p>}
+      {isGuest && <p className="-mt-3 mb-5 max-w-3xl text-sm text-slate-600">{t.guest.accessNote}</p>}
 
       <div className={cn('mb-6 flex gap-1 overflow-x-auto border-b border-slate-200', isGuest && 'hidden')}>
         {TABS.map((tabDef) => (

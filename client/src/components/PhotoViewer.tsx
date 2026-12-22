@@ -353,7 +353,13 @@ export default function PhotoViewer<P extends Photo>({
           {currentNotice && <SuccessBanner>{currentNotice}</SuccessBanner>}
           {!details.data && !details.error ? (
             <Spinner />
-          ) : isGuest ? null : tagList.length === 0 ? (
+          ) : isGuest ? (
+            // Guests see only their own tags (RLS): say so instead of an empty panel.
+            <div className="space-y-1 text-sm text-slate-500">
+              {tagList.length > 0 && <p className="font-medium text-slate-700">{tr.viewer.guestYouAreIn}</p>}
+              <p>{tr.viewer.guestPeopleHidden}</p>
+            </div>
+          ) : tagList.length === 0 ? (
             <p className="text-sm text-slate-500">
               {photo.face_status === 'done' ? tr.viewer.noFacesFound : tr.viewer.notDetectedYet}
             </p>

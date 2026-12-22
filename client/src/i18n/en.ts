@@ -119,11 +119,12 @@ export const en = {
   },
 
   guest: {
-    joinSubtitle: 'Find the photos you are in. No account needed: just a selfie.',
+    joinSubtitle: 'See and download every photo of this event, and find the ones you are in. No account needed.',
     nameLabel: 'Your name (optional)',
     nameHint: 'So the people at the event know who you are.',
     findMyPhotos: 'Find my photos',
-    privacyNote: 'As a guest you see the event photos and find the ones you are in. You can save them to an account later.',
+    privacyNote: 'As a guest you can see and download every photo of this event. A selfie is optional: it only finds the ones you are in. You can save an account later.',
+    accessNote: 'Everyone in this event can see and download all of its photos. Your selfie only finds the ones you are in.',
     haveAccount: 'I have an account',
     createAccount: 'Create an account',
     selfieSubtitle: 'One selfie and FaceO finds the photos you are in, now and as new ones are uploaded.',
@@ -234,14 +235,14 @@ export const en = {
   },
 
   invite: {
-    body: 'Anyone with this link can join and see all photos in this group. When they join, photos they already appear in are linked to them automatically.',
+    body: 'Anyone with this link can join, with or without an account, and see and download every photo in this group. A selfie is optional: it only finds the photos they are in.',
     copy: 'Copy',
     copied: 'Copied',
     copyFailed: 'Copy failed — select the link and copy it manually.',
     share: 'Share',
     shareTitle: 'Join on FaceO',
     whatsapp: 'Send on WhatsApp',
-    whatsappText: (group: string, url: string) => `Photos from ${group} are on FaceO. Open the link, take one selfie, and see the photos you're in:\n${url}`,
+    whatsappText: (group: string, url: string) => `Photos from ${group} are on FaceO. Open the link to see and download them all, and take a selfie to find the ones you're in:\n${url}`,
     reset: 'Reset link',
     resetConfirm: 'Create a new link? The current link will stop working.',
     modes: { link: 'Link', qr: 'QR code' },
@@ -250,7 +251,7 @@ export const en = {
     qrFullScreen: 'Full screen',
     qrSave: 'Save image',
     qrSaved: 'The QR code was saved to your gallery.',
-    qrScanToJoin: (group: string) => `Scan to join ${group} and get your photos`,
+    qrScanToJoin: (group: string) => `Scan to see the photos of ${group} and find yours`,
     noPublicUrl: "The site's public address isn't set yet (VITE_PUBLIC_APP_URL), so this link and QR code won't work for others.",
   },
 
@@ -276,6 +277,8 @@ export const en = {
 
   viewer: {
     peopleInPhoto: 'People in this photo',
+    guestYouAreIn: 'You are in this photo.',
+    guestPeopleHidden: 'Who else is in a photo is shown only to members with an account.',
     notScanned: 'Not scanned',
     noFacesFound: 'No faces were found in this photo.',
     notDetectedYet: 'Faces have not been detected yet.',
