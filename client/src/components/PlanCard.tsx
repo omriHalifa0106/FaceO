@@ -3,6 +3,7 @@ import { Gem } from 'lucide-react';
 import { Group } from '@/api/entities';
 import { useAsync } from '@/hooks/useAsync';
 import { Card, ErrorBanner, cn, formatDate } from '@/components/ui';
+import { LEGAL } from '@/config/legal';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { UUID } from '@/types';
 
@@ -42,6 +43,14 @@ export default function PlanCard({ groupId }: { groupId: UUID }) {
             {u.plan_expires_at && <li>{t.plan.passEnds(formatDate(u.plan_expires_at))}</li>}
             <li>{u.storage_until ? t.plan.keptUntil(formatDate(u.storage_until)) : t.plan.keptForever}</li>
           </ul>
+          {LEGAL.contactEmail && (
+            <a
+              href={`mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent(t.account.upgradeSubject)}`}
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-700 underline-offset-2 hover:underline"
+            >
+              {t.plan.upgradeHint}
+            </a>
+          )}
         </>
       )}
     </Card>

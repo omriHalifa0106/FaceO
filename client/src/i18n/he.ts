@@ -328,6 +328,22 @@ export const he: Dict = {
     noPublicUrl: 'הכתובת הציבורית של האתר עוד לא הוגדרה (VITE_PUBLIC_APP_URL), ולכן הקישור וקוד ה-QR לא יעבדו אצל אחרים.',
   },
 
+  account: {
+    planTitle: 'מסלולים ושדרוג',
+    planBody: 'מסלול שייך לכל קבוצה (אירוע) ולא לחשבון. מנהלי הקבוצה רואים את המסלול, המגבלות והשימוש בכפתור ההגדרות שבדף הקבוצה.',
+    seeGroups: 'הקבוצות שלי',
+    upgradeContact: 'פנייה לגבי שדרוג קבוצה',
+    upgradeSubject: 'FaceO: שדרוג קבוצה',
+    dataTitle: 'הנתונים והחשבון',
+    dataBody: 'אפשר לבקש עותק של הנתונים או מחיקה של החשבון. הבקשות נשלחות במייל לכתובת הפרטיות שלנו.',
+    requestCopy: 'בקשת עותק של הנתונים',
+    requestDelete: 'בקשת מחיקת חשבון',
+    copySubject: 'FaceO: עותק של הנתונים שלי',
+    deleteSubject: 'FaceO: מחיקת החשבון שלי',
+    requestBody: (email) => `האימייל של החשבון: ${email}\n\n`,
+    deleteNote: 'את פרופיל הפנים אפשר למחוק מיד, למעלה בחלק של זיהוי הפנים.',
+  },
+
   plan: {
     loading: 'מסלול',
     title: (name) => `מסלול: ${name}`,
@@ -339,6 +355,7 @@ export const he: Dict = {
     passEnds: (date) => `כרטיס האירוע בתוקף עד ${date}; אחר כך חלות מגבלות המסלול החינמי.`,
     keptUntil: (date) => `התמונות נשמרות עד ${date}.`,
     keptForever: 'התמונות נשמרות ללא הגבלת זמן.',
+    upgradeHint: 'צריך יותר תמונות, חברים או זמן? אפשר לפנות אלינו לשדרוג הקבוצה.',
   },
   settings: {
     saveChanges: 'שמירת שינויים',
