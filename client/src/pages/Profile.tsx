@@ -138,7 +138,7 @@ export default function Profile() {
           {detailsMsg && <SuccessBanner>{detailsMsg}</SuccessBanner>}
           {!isGuest && (
             <Field label={t.common.email}>
-              <Input value={user?.email ?? ''} disabled className="bg-slate-50 text-slate-500" />
+              <Input type="email" value={user?.email ?? ''} disabled className="bg-slate-50 text-slate-500" />
             </Field>
           )}
           <Field label={t.common.fullName}>

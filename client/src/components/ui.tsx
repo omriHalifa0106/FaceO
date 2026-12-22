@@ -109,8 +109,15 @@ export function focusFirstInvalid(form: HTMLFormElement | null) {
 const CONTROL =
   'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/30';
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...rest} className={cn(CONTROL, className)} />;
+/**
+ * Emails, phone numbers, links and passwords are typed left to right even in
+ * Hebrew; in an RTL page they stay aligned with the label (to the right).
+ */
+const LTR_TYPES = new Set(['email', 'tel', 'url', 'password']);
+
+export function Input({ className, dir, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  const ltr = LTR_TYPES.has(rest.type ?? '');
+  return <input {...rest} dir={dir ?? (ltr ? 'ltr' : undefined)} className={cn(CONTROL, ltr && 'rtl:text-right', className)} />;
 }
 
 export function TextArea({ className, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
