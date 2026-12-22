@@ -49,6 +49,15 @@ export const en = {
     confirmRequired: 'Type the password again.',
   },
 
+  notFound: {
+    title: 'Page not found',
+    body: 'This address does not exist in FaceO. The link may be mistyped or out of date.',
+    home: 'Go to the home page',
+    signIn: 'Go to sign in',
+    groups: 'My groups',
+    inviteHint: 'Got an invite link that does not open? Ask the person who sent it for a new one.',
+  },
+
   nav: {
     /** Short labels for the phone bottom bar. */
     short: { home: 'Home', groups: 'Groups', upload: 'Upload', photosOfMe: 'My photos', profile: 'Profile' },

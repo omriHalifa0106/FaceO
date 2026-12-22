@@ -18,6 +18,7 @@ import MyGallery from '@/pages/MyGallery';
 import Profile from '@/pages/Profile';
 import JoinGroup from '@/pages/JoinGroup';
 import Legal from '@/pages/Legal';
+import NotFound from '@/pages/NotFound';
 
 /** Where a guest (no account) lands: everything they can see is "photos of me". */
 const GUEST_HOME = '/me/photos';
@@ -64,7 +65,7 @@ function AppRoutes() {
       <Route path="/me/photos" element={<Protected guestOk><MyGallery /></Protected>} />
       <Route path="/profile" element={<Protected guestOk><Profile /></Protected>} />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
