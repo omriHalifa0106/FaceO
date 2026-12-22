@@ -124,13 +124,14 @@ const CONTROL =
 
 /**
  * Emails, phone numbers, links and passwords are typed left to right even in
- * Hebrew; in an RTL page they stay aligned with the label (to the right).
+ * Hebrew, so they are also aligned to the left there (QA-14: right-aligned
+ * LTR text looked broken).
  */
 const LTR_TYPES = new Set(['email', 'tel', 'url', 'password']);
 
 export function Input({ className, dir, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   const ltr = LTR_TYPES.has(rest.type ?? '');
-  return <input {...rest} dir={dir ?? (ltr ? 'ltr' : undefined)} className={cn(CONTROL, ltr && 'rtl:text-right', className)} />;
+  return <input {...rest} dir={dir ?? (ltr ? 'ltr' : undefined)} className={cn(CONTROL, ltr && 'text-left', className)} />;
 }
 
 /** Password field with a show/hide button (the button sits at the line's end in either language). */
@@ -141,7 +142,7 @@ export function PasswordInput({ className, ...rest }: Omit<InputHTMLAttributes<H
   const side = dir === 'rtl' ? 'left-0' : 'right-0';
   return (
     <div className="relative">
-      <Input {...rest} type={shown ? 'text' : 'password'} dir="ltr" className={cn(dir === 'rtl' ? 'pl-12 text-right' : 'pr-12', className)} />
+      <Input {...rest} type={shown ? 'text' : 'password'} dir="ltr" className={cn('text-left', dir === 'rtl' ? 'pl-12' : 'pr-12', className)} />
       <button
         type="button"
         onClick={() => setShown((v) => !v)}

@@ -51,7 +51,9 @@ export interface AuthContextValue {
    * moves. needsConfirmation: the account is saved once the link in the
    * e-mail is opened (then a password can be set in Profile).
    */
-  convertGuestWithEmail: (email: string) => Promise<Result<{ needsConfirmation: boolean }>>;
+  convertGuestWithEmail: (email: string, acceptedLegalVersion: string) => Promise<Result<{ needsConfirmation: boolean }>>;
+  /** Store the Terms + Privacy version the user agreed to (guest saving with Google). */
+  acceptLegal: (acceptedLegalVersion: string) => Promise<Result<true>>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string, captchaToken?: string) => Promise<Result<true>>;
   updatePassword: (password: string) => Promise<Result<true>>;
@@ -62,6 +64,11 @@ export interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+/** User metadata that records agreement to the Terms + Privacy (sign-up, guest saving). */
+function legalMetadata(version: string) {
+  return { legal_version: version, legal_accepted_at: new Date().toISOString() };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -152,8 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           data: {
             full_name: fullName.trim(),
             phone: phone?.trim() || null,
-            legal_version: acceptedLegalVersion,
-            legal_accepted_at: new Date().toISOString(),
+            ...legalMetadata(acceptedLegalVersion),
           },
           emailRedirectTo: publicUrl('/'),
           captchaToken,
@@ -183,10 +189,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const convertGuestWithEmail = useCallback<AuthContextValue['convertGuestWithEmail']>(
-    (email) =>
+    (email, acceptedLegalVersion) =>
       attempt(async () => {
         const { data, error } = await supabase.auth.updateUser(
-          { email: email.trim() },
+          { email: email.trim(), data: legalMetadata(acceptedLegalVersion) },
           { emailRedirectTo: publicUrl('/profile?saved=1') },
         );
         if (error) {
@@ -243,6 +249,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res;
   }, []);
 
+  const acceptLegal = useCallback<AuthContextValue['acceptLegal']>(
+    (acceptedLegalVersion) =>
+      attempt(async () => {
+        const { error } = await supabase.auth.updateUser({ data: legalMetadata(acceptedLegalVersion) });
+        if (error) throw error;
+        return true as const;
+      }, 'Could not save your account'),
+    [],
+  );
+
+  const clearAuthError = useCallback(() => setAuthError(null), []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
@@ -252,11 +270,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: !!session,
       isGuest,
       authError,
-      clearAuthError: () => setAuthError(null),
+      clearAuthError,
       signIn,
       signUp,
       signInAsGuest,
       convertGuestWithEmail,
+      acceptLegal,
       signOut,
       sendPasswordReset,
       updatePassword,
@@ -264,7 +283,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateProfile,
       setProfile,
     }),
-    [session, isGuest, profile, isLoadingAuth, authError, signIn, signUp, signInAsGuest, convertGuestWithEmail, signOut, sendPasswordReset, updatePassword, refreshProfile, updateProfile],
+    [session, isGuest, profile, isLoadingAuth, authError, signIn, signUp, signInAsGuest, convertGuestWithEmail, acceptLegal, signOut, sendPasswordReset, updatePassword, refreshProfile, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

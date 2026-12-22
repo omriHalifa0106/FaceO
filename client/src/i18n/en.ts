@@ -187,6 +187,7 @@ export const en = {
     google: 'Save with Google',
     or: 'or',
     emailButton: 'Save with e-mail',
+    emailHint: 'We will e-mail you a link. Once it is opened your account is saved, and you can set a password in your profile.',
     checkEmail: (email: string) => `We sent a link to ${email}. Open it to finish saving your account, then set a password in your profile.`,
     haveAccount: 'Already have an account?',
     done: 'Your account is saved. Your photos are kept wherever you sign in.',
@@ -351,6 +352,8 @@ export const en = {
   },
 
   account: {
+    freeTitle: 'FaceO is free',
+    freeBody: 'FaceO is currently completely free, with no limit on photos, members or groups.',
     planTitle: 'Plans and upgrades',
     planBody: 'Plans belong to each group (event), not to your account. Group admins see a group\'s plan, limits and usage under Settings on the group page.',
     seeGroups: 'My groups',
@@ -368,6 +371,7 @@ export const en = {
 
   plan: {
     loading: 'Plan',
+    usageTitle: 'Group usage',
     title: (name: string) => `Plan: ${name}`,
     free: 'Free',
     photos: 'Photos',
