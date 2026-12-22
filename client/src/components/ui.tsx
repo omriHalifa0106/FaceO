@@ -130,7 +130,7 @@ export function Spinner({ label }: { label?: string }) {
 export function ErrorBanner({ error, onRetry }: { error: AppError | string | null | undefined; onRetry?: () => void }) {
   const { t, translateError } = useI18n();
   if (!error) return null;
-  const message = translateError(typeof error === 'string' ? error : error.message);
+  const message = typeof error === 'string' ? translateError(error) : translateError(error.message, error.code);
   return (
     <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700" role="alert">
       <AlertCircle size={18} className="mt-0.5 shrink-0" />
