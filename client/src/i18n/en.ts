@@ -330,6 +330,22 @@ export const en = {
     noPublicUrl: "The site's public address isn't set yet (VITE_PUBLIC_APP_URL), so this link and QR code won't work for others.",
   },
 
+  account: {
+    planTitle: 'Plans and upgrades',
+    planBody: 'Plans belong to each group (event), not to your account. Group admins see a group\'s plan, limits and usage under Settings on the group page.',
+    seeGroups: 'My groups',
+    upgradeContact: 'Ask about upgrading a group',
+    upgradeSubject: 'FaceO: upgrading a group',
+    dataTitle: 'Your data and account',
+    dataBody: 'You can ask for a copy of your data or for your account to be deleted. Requests go to our privacy contact by email.',
+    requestCopy: 'Request a copy of my data',
+    requestDelete: 'Request account deletion',
+    copySubject: 'FaceO: copy of my data',
+    deleteSubject: 'FaceO: delete my account',
+    requestBody: (email: string) => `Account email: ${email}\n\n`,
+    deleteNote: 'Your face profile can be deleted right away above, under face recognition.',
+  },
+
   plan: {
     loading: 'Plan',
     title: (name: string) => `Plan: ${name}`,
@@ -341,6 +357,7 @@ export const en = {
     passEnds: (date: string) => `Event pass valid until ${date}; free limits apply after that.`,
     keptUntil: (date: string) => `Photos are kept until ${date}.`,
     keptForever: 'Photos are kept with no time limit.',
+    upgradeHint: 'Need more photos, members or time? Contact us to upgrade this group.',
   },
   settings: {
     saveChanges: 'Save changes',

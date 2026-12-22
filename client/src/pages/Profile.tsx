@@ -7,6 +7,7 @@ import { uploadAvatar } from '@/lib/storage';
 import FaceEnrollment from '@/components/FaceEnrollment';
 import SaveAccount from '@/components/SaveAccount';
 import LegalLinks from '@/components/LegalLinks';
+import AccountCard from '@/components/AccountCard';
 import { Avatar, Button, Card, ErrorBanner, Field, Input, PasswordInput, PageHeader, SuccessBanner, cn } from '@/components/ui';
 import { MIN_PASSWORD } from '@/lib/validate';
 import type { AppError } from '@/lib/result';
@@ -187,6 +188,8 @@ export default function Profile() {
           <Button type="submit" loading={pwSaving}>{t.profile.updatePassword}</Button>
         </form>
       </Card>
+
+      {!isGuest && <AccountCard />}
 
       <LegalLinks className="justify-center" />
     </div>
