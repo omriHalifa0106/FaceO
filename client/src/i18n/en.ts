@@ -41,6 +41,17 @@ export const en = {
   },
 
   /** Inline form validation. */
+  password: {
+    rulesTitle: 'Password rules:',
+    ruleLength: (n: number) => `At least ${n} characters (required)`,
+    ruleMixed: 'Letters and numbers',
+    ruleLong: '12 characters or more',
+    ruleNotPersonal: 'Not your email name or a common password',
+    recommended: '(recommended)',
+    met: 'done',
+    strength: ['', 'Strength: weak', 'Strength: fair', 'Strength: good', 'Strength: strong'],
+  },
+
   forms: {
     /** Example values shown inside empty fields (never instead of a label). */
     examples: {

@@ -78,8 +78,10 @@ export function Field({
   const showHint = hint && !error;
   const hintId = showHint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined;
   const child = isValidElement(children) ? (children as ReactElement<Record<string, unknown>>) : null;
+  // Keep a description the control already points at (e.g. password rules below the field).
+  const own = child?.props['aria-describedby'] as string | undefined;
+  const describedBy = [errorId, hintId, own].filter(Boolean).join(' ') || undefined;
   const controlId = (child?.props.id as string | undefined) ?? `${id}-control`;
   const control = child
     ? cloneElement(child, {

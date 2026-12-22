@@ -6,6 +6,7 @@ import AuthShell from '@/components/AuthShell';
 import { useCaptcha } from '@/components/Captcha';
 import { Button, ErrorBanner, Field, Input, PasswordInput, SuccessBanner, Spinner } from '@/components/ui';
 import { isEmail, MIN_PASSWORD } from '@/lib/validate';
+import PasswordStrength from '@/components/PasswordStrength';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -55,7 +56,7 @@ export function ForgotPassword() {
 
 /** Reached from the recovery email; Supabase signs the user in from the URL first. */
 export function ResetPassword() {
-  const { updatePassword, isAuthenticated, isLoadingAuth } = useAuth();
+  const { updatePassword, isAuthenticated, isLoadingAuth, user } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
@@ -90,9 +91,10 @@ export function ResetPassword() {
     <AuthShell title={t.auth.newPasswordTitle}>
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <ErrorBanner error={error} />
-        <Field label={t.auth.newPassword} hint={t.common.minPassword(MIN_PASSWORD)} error={fieldError}>
-          <PasswordInput required autoComplete="new-password" value={password} onChange={(e) => { setFieldError(null); setPassword(e.target.value); }} />
+        <Field label={t.auth.newPassword} error={fieldError}>
+          <PasswordInput required autoComplete="new-password" aria-describedby="reset-password-rules" value={password} onChange={(e) => { setFieldError(null); setPassword(e.target.value); }} />
         </Field>
+        <PasswordStrength id="reset-password-rules" password={password} email={user?.email ?? ''} />
         <Button type="submit" loading={submitting} className="w-full py-3">{t.auth.savePassword}</Button>
       </form>
     </AuthShell>

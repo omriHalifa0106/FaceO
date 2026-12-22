@@ -8,6 +8,7 @@ import FaceEnrollment from '@/components/FaceEnrollment';
 import SaveAccount from '@/components/SaveAccount';
 import LegalLinks from '@/components/LegalLinks';
 import AccountCard from '@/components/AccountCard';
+import PasswordStrength from '@/components/PasswordStrength';
 import { Avatar, Button, Card, ErrorBanner, Field, Input, PasswordInput, PageHeader, SuccessBanner, cn } from '@/components/ui';
 import { MIN_PASSWORD } from '@/lib/validate';
 import type { AppError } from '@/lib/result';
@@ -182,9 +183,10 @@ export default function Profile() {
         <form onSubmit={savePassword} noValidate className="space-y-4">
           <ErrorBanner error={pwErr} />
           {pwMsg && <SuccessBanner>{pwMsg}</SuccessBanner>}
-          <Field label={t.auth.newPassword} hint={t.common.minPassword(MIN_PASSWORD)} error={pwFieldErr}>
-            <PasswordInput autoComplete="new-password" value={password} onChange={(e) => { setPwFieldErr(null); setPassword(e.target.value); }} />
+          <Field label={t.auth.newPassword} error={pwFieldErr}>
+            <PasswordInput autoComplete="new-password" aria-describedby={password ? 'profile-password-rules' : undefined} value={password} onChange={(e) => { setPwFieldErr(null); setPassword(e.target.value); }} />
           </Field>
+          {password && <PasswordStrength id="profile-password-rules" password={password} email={user?.email ?? ''} />}
           <Button type="submit" loading={pwSaving}>{t.profile.updatePassword}</Button>
         </form>
       </Card>
