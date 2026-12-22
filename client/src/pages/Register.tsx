@@ -127,11 +127,11 @@ export default function Register() {
         {/* Two per row from sm up, so the card fits a laptop screen. */}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t.common.fullName} error={errors.fullName}>
-            <Input required autoComplete="name" maxLength={100} value={form.fullName} onChange={set('fullName')} />
+            <Input required autoComplete="name" maxLength={100} placeholder={t.forms.examples.fullName} value={form.fullName} onChange={set('fullName')} />
           </Field>
           {/* No phone at sign-up: nothing uses it yet, so don't ask for it (it stays editable in Profile). */}
           <Field label={t.common.email} error={errors.email}>
-            <Input type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
+            <Input type="email" placeholder={t.forms.examples.email} required autoComplete="email" value={form.email} onChange={set('email')} />
           </Field>
           <Field label={t.common.password} hint={t.common.minPassword(MIN_PASSWORD)} error={errors.password}>
             <PasswordInput required autoComplete="new-password" value={form.password} onChange={set('password')} />

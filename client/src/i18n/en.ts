@@ -42,6 +42,15 @@ export const en = {
 
   /** Inline form validation. */
   forms: {
+    /** Example values shown inside empty fields (never instead of a label). */
+    examples: {
+      email: 'name@example.com',
+      fullName: 'e.g. Dana Cohen',
+      guestName: 'e.g. Dana',
+      phone: '+972 50 123 4567',
+      location: 'e.g. Tel Aviv',
+      groupDescription: 'e.g. Photos from the ceremony and the party',
+    },
     nameRequired: 'Enter your name.',
     emailRequired: 'Enter your email address.',
     emailInvalid: 'This email address does not look right. Check it for typos.',

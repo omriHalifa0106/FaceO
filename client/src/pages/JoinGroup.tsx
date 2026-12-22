@@ -122,7 +122,7 @@ export default function JoinGroup() {
           className="space-y-4"
         >
           <Field label={t.guest.nameLabel} hint={t.guest.nameHint}>
-            <Input maxLength={100} autoComplete="name" value={guestName} onChange={(e) => setGuestName(e.target.value)} />
+            <Input maxLength={100} autoComplete="name" placeholder={t.forms.examples.guestName} value={guestName} onChange={(e) => setGuestName(e.target.value)} />
           </Field>
           {captcha.element}
           <Button type="submit" className="w-full py-3.5 text-base" loading={joining} disabled={!captcha.ready}>

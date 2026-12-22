@@ -40,7 +40,7 @@ export function ForgotPassword() {
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           <ErrorBanner error={error} />
           <Field label={t.common.email} error={emailError}>
-            <Input type="email" required autoComplete="email" value={email} onChange={(e) => { setEmailError(null); setEmail(e.target.value); }} />
+            <Input type="email" placeholder={t.forms.examples.email} required autoComplete="email" value={email} onChange={(e) => { setEmailError(null); setEmail(e.target.value); }} />
           </Field>
           {captcha.element}
           <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.sendResetLink}</Button>

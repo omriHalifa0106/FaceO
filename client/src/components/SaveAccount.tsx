@@ -67,7 +67,7 @@ export default function SaveAccount({ bare = false }: { bare?: boolean }) {
             <p className="text-center text-xs text-slate-500">{t.saveAccount.or}</p>
             <form onSubmit={onEmail} noValidate className="space-y-3">
               <Field label={t.common.email} error={emailError}>
-                <Input type="email" required autoComplete="email" value={email} onChange={(e) => { setEmailError(null); setEmail(e.target.value); }} />
+                <Input type="email" placeholder={t.forms.examples.email} required autoComplete="email" value={email} onChange={(e) => { setEmailError(null); setEmail(e.target.value); }} />
               </Field>
               <Button type="submit" className="w-full" loading={sending}>{t.saveAccount.emailButton}</Button>
             </form>

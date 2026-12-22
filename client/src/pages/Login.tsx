@@ -63,7 +63,7 @@ export default function Login() {
           </p>
         )}
         <Field label={t.common.email} error={errors.email}>
-          <Input type="email" autoComplete="email" required value={email} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, email: undefined })); setEmail(e.target.value); }} />
+          <Input type="email" placeholder={t.forms.examples.email} autoComplete="email" required value={email} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, email: undefined })); setEmail(e.target.value); }} />
         </Field>
         <Field label={t.common.password} error={errors.password}>
           <PasswordInput autoComplete="current-password" required value={password} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, password: undefined })); setPassword(e.target.value); }} />

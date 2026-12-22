@@ -65,12 +65,12 @@ export function GroupForm({
             <Input type="date" value={values.event_date} onChange={(e) => setValues((v) => ({ ...v, event_date: e.target.value }))} />
           </Field>
           <Field label={t.groups.location}>
-            <Input maxLength={200} value={values.location} onChange={(e) => setValues((v) => ({ ...v, location: e.target.value }))} />
+            <Input maxLength={200} placeholder={t.forms.examples.location} value={values.location} onChange={(e) => setValues((v) => ({ ...v, location: e.target.value }))} />
           </Field>
         </div>
       )}
       <Field label={t.groups.descriptionOptional}>
-        <TextArea rows={3} maxLength={2000} value={values.description} onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))} />
+        <TextArea rows={3} maxLength={2000} placeholder={t.forms.examples.groupDescription} value={values.description} onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))} />
       </Field>
       <Button type="submit" loading={saving} className="w-full">
         {submitLabel}
