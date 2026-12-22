@@ -24,6 +24,15 @@ export function guestInvitePath(): string | null {
   }
 }
 
+/** True when `token` is the invite remembered on this device. */
+export function isRememberedGuestInvite(token: string): boolean {
+  try {
+    return localStorage.getItem(KEY) === token;
+  } catch {
+    return false;
+  }
+}
+
 export function forgetGuestInvite(): void {
   try {
     localStorage.removeItem(KEY);

@@ -56,6 +56,12 @@ export default function Login() {
     <AuthShell title={t.auth.signInTitle} subtitle={t.auth.signInSubtitle}>
       <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-4">
         <ErrorBanner error={googleError || authError} />
+        {/* Say where sign-in leads when it isn't the home page, so it doesn't look random. */}
+        {from !== '/' && (
+          <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600" role="note">
+            {from.startsWith('/join/') ? t.auth.returnToInvite : t.auth.returnToPage}
+          </p>
+        )}
         <Field label={t.common.email} error={errors.email}>
           <Input type="email" autoComplete="email" required value={email} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, email: undefined })); setEmail(e.target.value); }} />
         </Field>
