@@ -115,7 +115,7 @@ export default function Register() {
   }
 
   return (
-    <AuthShell title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle}>
+    <AuthShell wide title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle}>
       <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-4">
         <ErrorBanner error={googleError || authError} />
         {(authError?.code === 'user_already_exists' || authError?.code === 'email_exists') && (
@@ -125,21 +125,26 @@ export default function Register() {
             <Link to="/forgot-password" className="text-teal-600 hover:underline">{t.auth.forgotPassword}</Link>
           </p>
         )}
-        <Field label={t.common.fullName} error={errors.fullName}>
-          <Input required autoComplete="name" maxLength={100} value={form.fullName} onChange={set('fullName')} />
-        </Field>
-        <Field label={t.common.email} error={errors.email}>
-          <Input type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
-        </Field>
-        <Field label={t.auth.phoneOptional}>
-          <Input type="tel" autoComplete="tel" maxLength={32} value={form.phone} onChange={set('phone')} />
-        </Field>
-        <Field label={t.common.password} hint={t.common.minPassword(MIN_PASSWORD)} error={errors.password}>
-          <PasswordInput required autoComplete="new-password" value={form.password} onChange={set('password')} />
-        </Field>
-        <Field label={t.auth.confirmPassword} error={errors.confirm}>
-          <PasswordInput required autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
-        </Field>
+        {/* Two per row from sm up, so the card fits a laptop screen. */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t.common.fullName} error={errors.fullName}>
+            <Input required autoComplete="name" maxLength={100} value={form.fullName} onChange={set('fullName')} />
+          </Field>
+          <Field label={t.auth.phoneOptional}>
+            <Input type="tel" autoComplete="tel" maxLength={32} value={form.phone} onChange={set('phone')} />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label={t.common.email} error={errors.email}>
+              <Input type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
+            </Field>
+          </div>
+          <Field label={t.common.password} hint={t.common.minPassword(MIN_PASSWORD)} error={errors.password}>
+            <PasswordInput required autoComplete="new-password" value={form.password} onChange={set('password')} />
+          </Field>
+          <Field label={t.auth.confirmPassword} error={errors.confirm}>
+            <PasswordInput required autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
+          </Field>
+        </div>
         <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
           <summary className="min-h-6 cursor-pointer font-medium text-slate-800">{t.legal.summaryTitle}</summary>
           <ul className="mt-2 list-disc space-y-1 ps-5">
