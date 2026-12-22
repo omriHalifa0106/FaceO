@@ -47,7 +47,7 @@ export function ForgotPassword() {
         </form>
       )}
       <p className="mt-6 text-center text-sm">
-        <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">{t.auth.backToSignIn}</Link>
+        <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">{t.auth.backToSignIn}</Link>
       </p>
     </AuthShell>
   );
@@ -69,7 +69,7 @@ export function ResetPassword() {
     return (
       <AuthShell title={t.auth.linkExpiredTitle}>
         <p className="text-sm text-slate-600">{t.auth.linkExpiredBody}</p>
-        <Link to="/forgot-password" className="mt-4 inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">{t.auth.requestNewLink}</Link>
+        <Link to="/forgot-password" className="mt-4 inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">{t.auth.requestNewLink}</Link>
       </AuthShell>
     );
   }

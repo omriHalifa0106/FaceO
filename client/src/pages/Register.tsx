@@ -107,7 +107,7 @@ export default function Register() {
         <div className="flex flex-col items-center gap-3 text-center">
           <MailCheck size={40} className="text-teal-500" />
           <p className="text-sm text-slate-600">{t.auth.checkEmailBody(form.email)}</p>
-          <Link to="/login" state={location.state} className="inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">{t.auth.backToSignIn}</Link>
+          <Link to="/login" state={location.state} className="inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">{t.auth.backToSignIn}</Link>
         </div>
       </AuthShell>
     );
@@ -119,9 +119,9 @@ export default function Register() {
         <ErrorBanner error={googleError || authError} />
         {(authError?.code === 'user_already_exists' || authError?.code === 'email_exists') && (
           <p className="-mt-2 text-center text-sm">
-            <Link to="/login" state={location.state} className="inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">{t.auth.signIn}</Link>
+            <Link to="/login" state={location.state} className="inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">{t.auth.signIn}</Link>
             {' · '}
-            <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-teal-600 hover:underline">{t.auth.forgotPassword}</Link>
+            <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-teal-700 hover:underline">{t.auth.forgotPassword}</Link>
           </p>
         )}
         {/* Two per row from sm up, so the card fits a laptop screen. */}
@@ -183,7 +183,7 @@ export default function Register() {
       <LegalNote />
       <p className="mt-6 text-center text-sm text-slate-500">
         {t.auth.haveAccount}{' '}
-        <Link to="/login" state={location.state} className="inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">{t.auth.signIn}</Link>
+        <Link to="/login" state={location.state} className="inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">{t.auth.signIn}</Link>
       </p>
     </AuthShell>
   );

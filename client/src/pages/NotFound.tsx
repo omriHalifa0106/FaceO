@@ -16,7 +16,7 @@ export default function NotFound() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <Link
           to="/"
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-teal-600 px-4 text-sm font-semibold text-white hover:bg-teal-700"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"
         >
           {isAuthenticated ? t.notFound.home : t.notFound.signIn}
         </Link>

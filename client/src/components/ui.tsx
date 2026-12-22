@@ -24,7 +24,9 @@ export const cn = clsx;
 // -----------------------------------------------------------------------------
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-teal-600 text-white hover:bg-teal-700 disabled:bg-teal-300',
+  // teal-700: white on teal-600 is 3.7:1, under WCAG AA for 14px text (4.5:1); teal-700 is 5.4:1.
+  // Disabled: slate-600 on slate-300 (5.1:1) instead of white on teal-300 (1.5:1).
+  primary: 'bg-teal-700 text-white hover:bg-teal-800 disabled:bg-slate-300 disabled:text-slate-600',
   secondary: 'bg-white text-slate-700 border border-slate-200 hover:border-teal-400 disabled:opacity-50',
   danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
   ghost: 'text-slate-600 hover:bg-slate-100 disabled:opacity-50',
@@ -158,7 +160,7 @@ export function TextArea({ className, ...rest }: React.TextareaHTMLAttributes<HT
 export function Spinner({ label }: { label?: string }) {
   const { t } = useI18n();
   return (
-    <div className="flex items-center justify-center gap-2 py-12 text-slate-400" role="status">
+    <div className="flex items-center justify-center gap-2 py-12 text-slate-500" role="status">
       <Loader2 className="animate-spin" size={20} />
       <span className="text-sm">{label ?? t.common.loading}</span>
     </div>

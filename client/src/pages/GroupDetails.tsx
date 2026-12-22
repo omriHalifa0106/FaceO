@@ -58,7 +58,7 @@ export default function GroupDetails() {
   const tab = isGuest ? 'photos' : (params.get('tab') as TabId) || 'photos';
   const { t } = useI18n();
   const back = (
-    <Link to="/groups" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-teal-600">
+    <Link to="/groups" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-teal-700">
       <ArrowLeft size={16} className="rtl:-scale-x-100" /> {t.groups.backToGroups}
     </Link>
   );
@@ -232,7 +232,7 @@ function PhotosTab({
               onClick={() => setFilter(f)}
               className={cn(
                 'shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition',
-                filter === f ? 'bg-teal-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400',
+                filter === f ? 'bg-teal-700 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400',
               )}
             >
               {t.photos.filters[f]}

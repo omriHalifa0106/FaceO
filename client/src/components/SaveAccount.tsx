@@ -58,7 +58,7 @@ export default function SaveAccount({ bare = false }: { bare?: boolean }) {
         <ErrorBanner error={error || authError} />
         {sentTo ? (
           <div className="flex items-start gap-2 text-sm text-slate-700">
-            <MailCheck size={20} className="shrink-0 text-teal-600" />
+            <MailCheck size={20} className="shrink-0 text-teal-700" />
             <SuccessBanner>{t.saveAccount.checkEmail(sentTo)}</SuccessBanner>
           </div>
         ) : (
@@ -75,7 +75,7 @@ export default function SaveAccount({ bare = false }: { bare?: boolean }) {
         )}
         <p className="text-center text-sm text-slate-600">
           {t.saveAccount.haveAccount}{' '}
-          <Link to="/login" state={{ from: guestInvitePath() ?? '/' }} className="inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">
+          <Link to="/login" state={{ from: guestInvitePath() ?? '/' }} className="inline-flex min-h-11 items-center font-semibold text-teal-700 hover:underline">
             {t.auth.signIn}
           </Link>
         </p>
@@ -86,7 +86,7 @@ export default function SaveAccount({ bare = false }: { bare?: boolean }) {
   return (
     <Card className="border-teal-200 bg-teal-50/50">
       <div className="mb-4 flex items-start gap-3">
-        <ShieldCheck size={24} className="mt-0.5 shrink-0 text-teal-600" />
+        <ShieldCheck size={24} className="mt-0.5 shrink-0 text-teal-700" />
         <div>
           <h2 className="font-semibold text-slate-900">{t.saveAccount.title}</h2>
           <p className="mt-1 text-sm text-slate-600">{t.saveAccount.body}</p>
