@@ -11,7 +11,7 @@ import { LEGAL_VERSION } from '@/config/legal';
 import SaveAccount from '@/components/SaveAccount';
 import { useSignOut } from '@/components/SignOutDialog';
 import { signInWithGoogle } from '@/lib/oauth';
-import { Button, ErrorBanner, Field, FieldError, Input, focusFirstInvalid } from '@/components/ui';
+import { Button, ErrorBanner, Field, FieldError, Input, PasswordInput, focusFirstInvalid } from '@/components/ui';
 import { hasErrors, isEmail, MIN_PASSWORD, type FieldErrors } from '@/lib/validate';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -135,10 +135,10 @@ export default function Register() {
           <Input type="tel" autoComplete="tel" maxLength={32} value={form.phone} onChange={set('phone')} />
         </Field>
         <Field label={t.common.password} hint={t.common.minPassword(MIN_PASSWORD)} error={errors.password}>
-          <Input type="password" required autoComplete="new-password" value={form.password} onChange={set('password')} />
+          <PasswordInput required autoComplete="new-password" value={form.password} onChange={set('password')} />
         </Field>
         <Field label={t.auth.confirmPassword} error={errors.confirm}>
-          <Input type="password" required autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
+          <PasswordInput required autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
         </Field>
         <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
           <summary className="min-h-6 cursor-pointer font-medium text-slate-800">{t.legal.summaryTitle}</summary>
