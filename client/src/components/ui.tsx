@@ -1,6 +1,15 @@
 // src/components/ui.tsx — small shared UI primitives (Tailwind)
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { r2PublicUrl } from '@/lib/supabaseClient';
@@ -43,38 +52,69 @@ export function Button({
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/**
+ * A labelled form control. The single child (Input, TextArea, select) gets
+ * aria-describedby for the hint and the error, and aria-invalid when there is
+ * an error, so screen readers read them and the field is highlighted.
+ */
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  /** Inline error for this field (already translated). */
+  error?: string | null;
+  children: ReactNode;
+}) {
+  const id = useId();
+  // The error usually restates the hint ("at least 8 characters"), so it replaces it.
+  const showHint = hint && !error;
+  const hintId = showHint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined;
+  const control = isValidElement(children)
+    ? cloneElement(children as ReactElement<Record<string, unknown>>, {
+        'aria-describedby': describedBy,
+        'aria-invalid': error ? true : undefined,
+      })
+    : children;
   return (
     <label className="block">
       <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {control}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
+      {showHint && <span id={hintId} className="mt-1 block text-xs text-slate-500">{hint}</span>}
     </label>
   );
 }
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+/** Red line under a control; give the control aria-describedby={id}. */
+export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <input
-      {...rest}
-      className={cn(
-        'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30',
-        className,
-      )}
-    />
+    <span id={id} className="mt-1 flex items-start gap-1 text-xs font-medium text-red-700">
+      <AlertCircle size={14} className="mt-px shrink-0" aria-hidden />
+      <span>{children}</span>
+    </span>
   );
 }
 
+/** Move focus to the first field marked invalid (after React has rendered the errors). */
+export function focusFirstInvalid(form: HTMLFormElement | null) {
+  requestAnimationFrame(() => form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+}
+
+const CONTROL =
+  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/30';
+
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...rest} className={cn(CONTROL, className)} />;
+}
+
 export function TextArea({ className, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      {...rest}
-      className={cn(
-        'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30',
-        className,
-      )}
-    />
-  );
+  return <textarea {...rest} className={cn(CONTROL, className)} />;
 }
 
 export function Spinner({ label }: { label?: string }) {

@@ -1,5 +1,5 @@
 // src/pages/Register.tsx
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { MailCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -11,10 +11,9 @@ import { LEGAL_VERSION } from '@/config/legal';
 import SaveAccount from '@/components/SaveAccount';
 import { useSignOut } from '@/components/SignOutDialog';
 import { signInWithGoogle } from '@/lib/oauth';
-import { Button, ErrorBanner, Field, Input } from '@/components/ui';
+import { Button, ErrorBanner, Field, FieldError, Input, focusFirstInvalid } from '@/components/ui';
+import { hasErrors, isEmail, MIN_PASSWORD, type FieldErrors } from '@/lib/validate';
 import { useI18n } from '@/i18n/I18nProvider';
-
-const MIN_PASSWORD = 8;
 
 /**
  * A guest doesn't sign up from scratch: saving the guest account keeps the same
@@ -49,7 +48,9 @@ export default function Register() {
   const from = (location.state as { from?: string } | null)?.from;
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', confirm: '' });
   const [agreed, setAgreed] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
+  type Key = keyof typeof form | 'agreed';
+  const [errors, setErrors] = useState<FieldErrors<Key>>({});
+  const formRef = useRef<HTMLFormElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmSent, setConfirmSent] = useState(false);
   const captcha = useCaptcha();
@@ -61,15 +62,29 @@ export default function Register() {
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     clearAuthError();
-    setLocalError(null);
+    setErrors((errs) => ({ ...errs, [key]: undefined }));
     setForm((f) => ({ ...f, [key]: e.target.value }));
   };
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (form.password.length < MIN_PASSWORD) return setLocalError(t.common.passwordTooShort(MIN_PASSWORD));
-    if (form.password !== form.confirm) return setLocalError(t.auth.passwordsDontMatch);
-    if (!agreed) return setLocalError(t.legal.mustAgree);
+    const next: FieldErrors<Key> = {
+      fullName: form.fullName.trim() ? undefined : t.forms.nameRequired,
+      email: !form.email.trim() ? t.forms.emailRequired : isEmail(form.email) ? undefined : t.forms.emailInvalid,
+      password: !form.password
+        ? t.forms.passwordRequired
+        : form.password.length < MIN_PASSWORD
+          ? t.common.passwordTooShort(MIN_PASSWORD)
+          : undefined,
+      confirm: !form.confirm
+        ? t.forms.confirmRequired
+        : form.password && form.confirm !== form.password
+          ? t.auth.passwordsDontMatch
+          : undefined,
+      agreed: agreed ? undefined : t.legal.mustAgree,
+    };
+    setErrors(next);
+    if (hasErrors(next)) return focusFirstInvalid(formRef.current);
     setSubmitting(true);
     const res = await signUp({
       email: form.email,
@@ -101,28 +116,28 @@ export default function Register() {
 
   return (
     <AuthShell title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle}>
-      <form onSubmit={onSubmit} className="space-y-4">
-        <ErrorBanner error={localError || googleError || authError} />
-        {!localError && authError?.code === 'user_already_exists' && (
+      <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-4">
+        <ErrorBanner error={googleError || authError} />
+        {authError?.code === 'user_already_exists' && (
           <p className="-mt-2 text-center text-sm">
             <Link to="/login" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.signIn}</Link>
             {' · '}
             <Link to="/forgot-password" className="text-teal-600 hover:underline">{t.auth.forgotPassword}</Link>
           </p>
         )}
-        <Field label={t.common.fullName}>
+        <Field label={t.common.fullName} error={errors.fullName}>
           <Input required autoComplete="name" maxLength={100} value={form.fullName} onChange={set('fullName')} />
         </Field>
-        <Field label={t.common.email}>
+        <Field label={t.common.email} error={errors.email}>
           <Input type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
         </Field>
         <Field label={t.auth.phoneOptional}>
           <Input type="tel" autoComplete="tel" maxLength={32} value={form.phone} onChange={set('phone')} />
         </Field>
-        <Field label={t.common.password} hint={t.common.minPassword(MIN_PASSWORD)}>
+        <Field label={t.common.password} hint={t.common.minPassword(MIN_PASSWORD)} error={errors.password}>
           <Input type="password" required autoComplete="new-password" value={form.password} onChange={set('password')} />
         </Field>
-        <Field label={t.auth.confirmPassword}>
+        <Field label={t.auth.confirmPassword} error={errors.confirm}>
           <Input type="password" required autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
         </Field>
         <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
@@ -131,18 +146,23 @@ export default function Register() {
             {t.legal.summaryPoints.map((point) => <li key={point}>{point}</li>)}
           </ul>
         </details>
-        <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            className="mt-0.5 h-5 w-5 shrink-0"
-            checked={agreed}
-            onChange={(e) => {
-              setLocalError(null);
-              setAgreed(e.target.checked);
-            }}
-          />
-          <span><LegalSentence prefix={t.legal.iAgree} and={t.legal.iAgreeAnd} /></span>
-        </label>
+        <div>
+          <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-teal-600"
+              checked={agreed}
+              aria-invalid={errors.agreed ? true : undefined}
+              aria-describedby={errors.agreed ? 'register-agree-error' : undefined}
+              onChange={(e) => {
+                setErrors((errs) => ({ ...errs, agreed: undefined }));
+                setAgreed(e.target.checked);
+              }}
+            />
+            <span><LegalSentence prefix={t.legal.iAgree} and={t.legal.iAgreeAnd} /></span>
+          </label>
+          {errors.agreed && <FieldError id="register-agree-error">{errors.agreed}</FieldError>}
+        </div>
         {captcha.element}
         <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.createAccount}</Button>
       </form>

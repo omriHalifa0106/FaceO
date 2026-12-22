@@ -38,6 +38,15 @@ export const en = {
     passwordTooShort: (n: number) => `Password must be at least ${n} characters.`,
   },
 
+  /** Inline form validation. */
+  forms: {
+    nameRequired: 'Enter your name.',
+    emailRequired: 'Enter your email address.',
+    emailInvalid: 'This email address does not look right. Check it for typos.',
+    passwordRequired: 'Enter your password.',
+    confirmRequired: 'Type the password again.',
+  },
+
   nav: {
     /** Short labels for the phone bottom bar. */
     short: { home: 'Home', groups: 'Groups', upload: 'Upload', photosOfMe: 'My photos', profile: 'Profile' },
