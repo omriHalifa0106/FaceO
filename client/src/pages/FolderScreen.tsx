@@ -67,6 +67,7 @@ export default function FolderScreen() {
         <ArrowLeft size={16} className="rtl:-scale-x-100" /> {group.data?.name ?? t.groups.backToGroups} · {t.people.backToPeople}
       </Link>
       <PageHeader
+        docTitle={name}
         title={
           <span className="flex items-center gap-3">
             {!isGuest && <Avatar name={name} avatarKey={member?.user?.avatar_key} size={44} />}

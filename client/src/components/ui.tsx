@@ -15,6 +15,7 @@ import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, X } from 'lucide-react
 import { clsx } from 'clsx';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import { useBackHandler } from '@/hooks/useBackHandler';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import type { AppError } from '@/lib/result';
 import { currentLocale, useI18n } from '@/i18n/I18nProvider';
 
@@ -204,7 +205,19 @@ export function Card({ className, children }: { className?: string; children: Re
   return <div className={cn('rounded-2xl border border-slate-100 bg-white p-5 shadow-sm', className)}>{children}</div>;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+/** docTitle: the tab title, when the heading is not plain text (or not what the tab should say). */
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  docTitle,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  docTitle?: string | null;
+}) {
+  useDocumentTitle(docTitle ?? (typeof title === 'string' ? title : null));
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">

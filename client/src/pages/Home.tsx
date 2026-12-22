@@ -31,6 +31,7 @@ export default function Home() {
   return (
     <div>
       <PageHeader
+        docTitle={t.nav.home}
         title={t.home.greeting(profile?.full_name?.split(' ')[0] ?? '')}
         subtitle={t.home.subtitle}
       />

@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import Layout from '@/components/Layout';
+import { useResetTitleOnNavigate } from '@/hooks/useDocumentTitle';
 import { Spinner } from '@/components/ui';
 
 import Login from '@/pages/Login';
@@ -45,6 +46,7 @@ function HomeRoute() {
 }
 
 function AppRoutes() {
+  useResetTitleOnNavigate();
   return (
     <Routes>
       {/* Public */}

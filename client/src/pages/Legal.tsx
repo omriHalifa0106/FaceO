@@ -1,6 +1,7 @@
 // src/pages/Legal.tsx — /privacy and /terms, public, signed in or not.
 import { Fragment, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { ArrowLeft } from 'lucide-react';
 import Logo from '@/components/Logo';
 import LegalLinks from '@/components/LegalLinks';
@@ -37,6 +38,7 @@ export default function Legal({ doc }: { doc: 'privacy' | 'terms' }) {
   const navigate = useNavigate();
   const d = LEGAL_DOCS[lang][doc];
   const f = (text: string) => fill(text, lang, t.legal.tbd);
+  useDocumentTitle(d.title);
 
   return (
     <div className="min-h-screen bg-slate-50">
