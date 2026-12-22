@@ -95,7 +95,7 @@ export default function JoinGroup() {
       <AuthShell title={t.join.invalidTitle}>
         <ErrorBanner error={preview.error} />
         <p className="text-sm text-slate-600">{t.join.invalidBody}</p>
-        <Link to="/" className="mt-4 inline-block font-semibold text-teal-600 hover:underline">{t.join.goHome}</Link>
+        <Link to="/" className="mt-4 inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">{t.join.goHome}</Link>
       </AuthShell>
     );
   }
@@ -145,8 +145,8 @@ export default function JoinGroup() {
           />
         </div>
         <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
-          <Link to="/login" state={back} className="font-semibold text-teal-600 hover:underline">{t.guest.haveAccount}</Link>
-          <Link to="/register" state={back} className="font-semibold text-teal-600 hover:underline">{t.guest.createAccount}</Link>
+          <Link to="/login" state={back} className="inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">{t.guest.haveAccount}</Link>
+          <Link to="/register" state={back} className="inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">{t.guest.createAccount}</Link>
         </div>
       </AuthShell>
     );

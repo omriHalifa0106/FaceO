@@ -75,7 +75,7 @@ export default function SaveAccount({ bare = false }: { bare?: boolean }) {
         )}
         <p className="text-center text-sm text-slate-600">
           {t.saveAccount.haveAccount}{' '}
-          <Link to="/login" state={{ from: guestInvitePath() ?? '/' }} className="font-semibold text-teal-600 hover:underline">
+          <Link to="/login" state={{ from: guestInvitePath() ?? '/' }} className="inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">
             {t.auth.signIn}
           </Link>
         </p>

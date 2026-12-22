@@ -69,7 +69,7 @@ export default function Login() {
           <PasswordInput autoComplete="current-password" required value={password} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, password: undefined })); setPassword(e.target.value); }} />
         </Field>
         <div className="text-end text-sm">
-          <Link to="/forgot-password" className="text-teal-600 hover:underline">{t.auth.forgotPassword}</Link>
+          <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-teal-600 hover:underline">{t.auth.forgotPassword}</Link>
         </div>
         {captcha.element}
         <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.signIn}</Button>
@@ -90,7 +90,7 @@ export default function Login() {
       <LegalNote />
       <p className="mt-6 text-center text-sm text-slate-500">
         {t.auth.newHere}{' '}
-        <Link to="/register" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.createAccountLink}</Link>
+        <Link to="/register" state={location.state} className="inline-flex min-h-11 items-center font-semibold text-teal-600 hover:underline">{t.auth.createAccountLink}</Link>
       </p>
     </AuthShell>
   );

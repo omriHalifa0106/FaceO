@@ -88,7 +88,7 @@ export default function Home() {
       </div>
 
       {mine.data && mine.data.length > 0 && (
-        <Link to="/me/photos" className="mb-8 block text-sm font-medium text-teal-700 hover:underline">
+        <Link to="/me/photos" className="mb-8 flex min-h-11 items-center text-sm font-medium text-teal-700 hover:underline">
           {t.home.recognisedLink}
         </Link>
       )}

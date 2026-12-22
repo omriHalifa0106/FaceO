@@ -58,7 +58,7 @@ export default function GroupDetails() {
   const tab = isGuest ? 'photos' : (params.get('tab') as TabId) || 'photos';
   const { t } = useI18n();
   const back = (
-    <Link to="/groups" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-teal-600">
+    <Link to="/groups" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-teal-600">
       <ArrowLeft size={16} className="rtl:-scale-x-100" /> {t.groups.backToGroups}
     </Link>
   );
@@ -480,7 +480,7 @@ function MembersTab({
               )}
               {isAdmin && !isMe && m.role !== 'owner' && (
                 <button
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600"
                   title={t.members.removeTitle}
                   disabled={busy === m.user_id}
                   onClick={() => window.confirm(t.members.removeConfirm(name)) && void act(m.user_id, () => Group.removeMember(groupId, m.user_id))}

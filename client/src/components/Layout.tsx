@@ -116,7 +116,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       {/* Mobile top bar + drawer (account actions); main navigation is the bottom bar. */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-white px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
         {logo}
-        <button onClick={() => setMobileOpen((o) => !o)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={t.common.menu}>
+        <button onClick={() => setMobileOpen((o) => !o)} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label={t.common.menu}>
           {mobileOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
       </header>
@@ -130,7 +130,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
               {logo}
-              <button onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label={t.common.close}>
+              <button onClick={() => setMobileOpen(false)} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label={t.common.close}>
                 <X size={22} />
               </button>
             </div>
