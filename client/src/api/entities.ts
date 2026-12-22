@@ -393,6 +393,19 @@ export const Photo = {
     }, 'Could not load your photos');
   },
 
+  /** How many photos I'm recognised in, across all my groups. */
+  countMine(): Promise<Result<number>> {
+    return attempt(async () => {
+      const uid = await currentUserId();
+      const { count, error } = await supabase
+        .from('photos')
+        .select('id, match:tags!inner(user_id)', { count: 'exact', head: true })
+        .eq('match.user_id', uid);
+      if (error) throw error;
+      return count ?? 0;
+    }, 'Could not load your photos');
+  },
+
   /** Latest photos across all my groups (RLS limits rows to my groups). */
   listRecent(limit = 12): Promise<Result<PhotoWithGroup[]>> {
     return attempt(async () => {

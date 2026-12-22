@@ -448,6 +448,9 @@ export const en = {
   gallery: {
     title: 'Photos of me',
     subtitle: 'Every photo, across all your groups, in which you were recognised.',
+    count: (n: number) => (n > 0 ? `${plural(n, 'photo', 'photos')} so far.` : ''),
+    tabMine: 'My photos',
+    tabMaybe: 'Maybe you?',
     searchAgain: 'Search again',
     sortLabel: 'Sort',
     sortRecent: 'Newest',
