@@ -146,8 +146,8 @@ export default function Profile() {
             <Input required maxLength={100} value={details.full_name} onChange={(e) => setDetails((d) => ({ ...d, full_name: e.target.value }))} />
           </Field>
           {!isGuest && (
-            <Field label={t.common.phone}>
-              <Input type="tel" maxLength={32} value={details.phone} onChange={(e) => setDetails((d) => ({ ...d, phone: e.target.value }))} />
+            <Field label={t.auth.phoneOptional} hint={t.profile.phoneHint}>
+              <Input type="tel" autoComplete="tel" maxLength={32} value={details.phone} onChange={(e) => setDetails((d) => ({ ...d, phone: e.target.value }))} />
             </Field>
           )}
           <Button type="submit" loading={saving}>{t.common.save}</Button>
