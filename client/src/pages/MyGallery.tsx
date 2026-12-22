@@ -24,9 +24,9 @@ import { useI18n } from '@/i18n/I18nProvider';
 const PAGE_SIZE = 60;
 
 export default function MyGallery() {
-  const { profile, isGuest } = useAuth();
+  const { profile, user, isGuest } = useAuth();
   const { t } = useI18n();
-  const [best, setBest] = useStoredFlag('faceo.gallery.bestFirst');
+  const [best, setBest] = useStoredFlag('faceo.gallery.bestFirst', user?.id);
   const list = usePaged<PhotoWithGroup>((page) => Photo.listMine(page, { best }), [best], PAGE_SIZE);
   const photos = list.items;
   const [preview, setPreview] = useState<string | null>(null);

@@ -222,6 +222,8 @@ export const he: Dict = {
       removal_requests: 'בקשות הסרה',
     },
     hideSimilar: 'הסתר תמונות דומות (נשארת החדה ביותר)',
+    similarHidden: (n) => (n === 1 ? 'הוסתרה תמונה דומה אחת.' : `הוסתרו ${n} תמונות דומות.`),
+    noSimilarFound: 'לא נמצאו תמונות דומות בקבוצה. רק תמונות שנוספו אחרי שהתכונה הושקה נבדקות.',
     upload: 'העלאה',
     uploadTitle: 'העלאת תמונות',
     findingFaces: (n) =>
