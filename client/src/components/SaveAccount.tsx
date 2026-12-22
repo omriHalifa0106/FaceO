@@ -18,7 +18,8 @@ import { useI18n } from '@/i18n/I18nProvider';
 
 const AFTER_SAVE = '/profile?saved=1';
 
-export default function SaveAccount() {
+/** bare: no card or heading, for pages that already have their own (the guest /register page). */
+export default function SaveAccount({ bare = false }: { bare?: boolean }) {
   const { convertGuestWithEmail, authError } = useAuth();
   const { t } = useI18n();
   const [email, setEmail] = useState('');
@@ -47,15 +48,7 @@ export default function SaveAccount() {
     // Without confirmations the account is saved right away; the session update re-renders Profile.
   };
 
-  return (
-    <Card className="border-teal-200 bg-teal-50/50">
-      <div className="mb-4 flex items-start gap-3">
-        <ShieldCheck size={24} className="mt-0.5 shrink-0 text-teal-600" />
-        <div>
-          <h2 className="font-semibold text-slate-900">{t.saveAccount.title}</h2>
-          <p className="mt-1 text-sm text-slate-600">{t.saveAccount.body}</p>
-        </div>
-      </div>
+  const body = (
       <div className="space-y-4">
         <ErrorBanner error={error || authError} />
         {sentTo ? (
@@ -82,6 +75,19 @@ export default function SaveAccount() {
           </Link>
         </p>
       </div>
+  );
+
+  if (bare) return body;
+  return (
+    <Card className="border-teal-200 bg-teal-50/50">
+      <div className="mb-4 flex items-start gap-3">
+        <ShieldCheck size={24} className="mt-0.5 shrink-0 text-teal-600" />
+        <div>
+          <h2 className="font-semibold text-slate-900">{t.saveAccount.title}</h2>
+          <p className="mt-1 text-sm text-slate-600">{t.saveAccount.body}</p>
+        </div>
+      </div>
+      {body}
     </Card>
   );
 }

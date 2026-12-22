@@ -115,6 +115,7 @@ export const en = {
     haveAccount: 'Already have an account?',
     done: 'Your account is saved. Your photos are kept wherever you sign in.',
     banner: 'You are a guest. Save your photos to an account so you do not lose them.',
+    setPasswordHint: 'To sign in with your e-mail on other devices, set a password below.',
   },
 
   guest: {
@@ -129,6 +130,15 @@ export const en = {
     badge: 'Guest (no account)',
     groupsSubtitle: 'Events you joined.',
     signOutConfirm: 'You are a guest without an account: after signing out you cannot get back to your photos. Sign out anyway?',
+    signOutTitle: 'Sign out of the guest account?',
+    saveFirst: 'Save my account first',
+    signOutAnyway: 'Sign out anyway',
+  },
+
+  guestRegister: {
+    title: 'Save your guest account',
+    body: 'You are signed in as a guest. Saving an account keeps the same events, face profile and photos, and your name stays as it is.',
+    startFresh: 'Not you? Sign out and create a new account',
   },
 
   home: {

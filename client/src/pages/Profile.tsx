@@ -1,5 +1,5 @@
 // src/pages/Profile.tsx — profile details, avatar, face enrollment, password
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Camera } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -32,6 +32,20 @@ export default function Profile() {
   const [pwMsg, setPwMsg] = useState<string | null>(null);
   const [pwErr, setPwErr] = useState<AppError | string | null>(null);
   const [pwSaving, setPwSaving] = useState(false);
+
+  // Back from saving a guest account with Google: a guest who never typed a
+  // name gets the Google one. An existing name is never replaced here; the
+  // person can still change it below.
+  const googleName = String(user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? '').trim();
+  const fillName = saved && !isGuest && !!profile && !profile.full_name.trim() && !!googleName;
+  useEffect(() => {
+    if (!fillName) return;
+    void updateProfile({ full_name: googleName }).then((res) => {
+      if (res.data) setDetails((d) => ({ ...d, full_name: res.data.full_name }));
+    });
+  }, [fillName, googleName, updateProfile]);
+  // Saved with e-mail: there is no password yet, so signing in elsewhere needs one.
+  const needsPassword = saved && !isGuest && !!user?.identities?.some((i) => i.provider === 'email');
 
   const saveDetails = async (e: FormEvent) => {
     e.preventDefault();
@@ -76,7 +90,12 @@ export default function Profile() {
       <PageHeader title={t.profile.title} />
 
       {isGuest && <SaveAccount />}
-      {saved && !isGuest && <SuccessBanner>{t.saveAccount.done}</SuccessBanner>}
+      {saved && !isGuest && (
+        <SuccessBanner>
+          {t.saveAccount.done}
+          {needsPassword && <> {t.saveAccount.setPasswordHint}</>}
+        </SuccessBanner>
+      )}
 
       {welcome && !profile?.face_enrolled_at && (
         <SuccessBanner>{t.profile.welcome}</SuccessBanner>

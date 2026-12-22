@@ -6,11 +6,38 @@ import { useAuth } from '@/context/AuthContext';
 import AuthShell from '@/components/AuthShell';
 import { useCaptcha } from '@/components/Captcha';
 import GoogleButton from '@/components/GoogleButton';
+import SaveAccount from '@/components/SaveAccount';
+import { useSignOut } from '@/components/SignOutDialog';
 import { signInWithGoogle } from '@/lib/oauth';
 import { Button, ErrorBanner, Field, Input } from '@/components/ui';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const MIN_PASSWORD = 8;
+
+/**
+ * A guest doesn't sign up from scratch: saving the guest account keeps the same
+ * user id, so events, face profile and photos stay, and the profile (including
+ * the name) is left exactly as it is. Starting over means signing out first.
+ */
+function GuestRegister() {
+  const { t } = useI18n();
+  const signOut = useSignOut();
+  return (
+    <AuthShell title={t.guestRegister.title} subtitle={t.guestRegister.body}>
+      {signOut.dialog}
+      <SaveAccount bare />
+      <div className="mt-6 border-t border-slate-100 pt-4 text-center">
+        <button
+          type="button"
+          onClick={signOut.request}
+          className="min-h-11 text-sm font-medium text-slate-600 underline-offset-2 hover:underline"
+        >
+          {t.guestRegister.startFresh}
+        </button>
+      </div>
+    </AuthShell>
+  );
+}
 
 export default function Register() {
   const { signUp, authError, clearAuthError, isAuthenticated, isGuest } = useAuth();
@@ -26,8 +53,7 @@ export default function Register() {
   const [googleBusy, setGoogleBusy] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
 
-  // A guest doesn't sign up from scratch: saving the guest account keeps their photos.
-  if (isGuest) return <Navigate to="/profile" replace />;
+  if (isGuest) return <GuestRegister />;
   if (isAuthenticated && !confirmSent) return <Navigate to={from || '/profile?welcome=1'} replace />;
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
