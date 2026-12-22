@@ -11,7 +11,7 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
       <select
         value={lang}
         onChange={(e) => setLang(e.target.value as Lang)}
-        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm"
+        className="min-h-11 rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm"
         aria-label={t.common.language}
       >
         {LANGUAGES.map((l) => (

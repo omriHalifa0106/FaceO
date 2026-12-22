@@ -50,7 +50,7 @@ export default function Upload() {
             />
           )}
           {current && (
-            <Link to={`/groups/${current.id}`} className="inline-block text-sm font-medium text-teal-700 hover:underline">
+            <Link to={`/groups/${current.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-teal-700 hover:underline">
               {t.upload.open(current.name)}
             </Link>
           )}
