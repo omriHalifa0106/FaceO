@@ -1,18 +1,18 @@
 // src/pages/Register.tsx
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { MailCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import AuthShell from '@/components/AuthShell';
 import { useCaptcha } from '@/components/Captcha';
 import GoogleButton from '@/components/GoogleButton';
-import LegalNote, { LegalSentence } from '@/components/LegalAgreement';
+import LegalNote, { AgreeCheckbox } from '@/components/LegalAgreement';
 import { LEGAL_VERSION } from '@/config/legal';
 import SaveAccount from '@/components/SaveAccount';
 import { useSignOut } from '@/components/SignOutDialog';
 import PasswordStrength from '@/components/PasswordStrength';
 import { signInWithGoogle } from '@/lib/oauth';
-import { Button, ErrorBanner, Field, FieldError, Input, PasswordInput, focusFirstInvalid } from '@/components/ui';
+import { Button, ErrorBanner, Field, Input, PasswordInput, focusFirstInvalid } from '@/components/ui';
 import { hasErrors, isEmail, MIN_PASSWORD, type FieldErrors } from '@/lib/validate';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -57,6 +57,8 @@ export default function Register() {
   const captcha = useCaptcha();
   const [googleBusy, setGoogleBusy] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
+  // A sign-up error belongs to this page: don't carry it to /login or elsewhere.
+  useEffect(() => clearAuthError, [clearAuthError]);
 
   if (isGuest) return <GuestRegister />;
   if (isAuthenticated && !confirmSent) return <Navigate to={from || '/profile?welcome=1'} replace />;
@@ -150,23 +152,14 @@ export default function Register() {
             {t.legal.summaryPoints.map((point) => <li key={point}>{point}</li>)}
           </ul>
         </details>
-        <div>
-          <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-5 w-5 shrink-0 accent-teal-600"
-              checked={agreed}
-              aria-invalid={errors.agreed ? true : undefined}
-              aria-describedby={errors.agreed ? 'register-agree-error' : undefined}
-              onChange={(e) => {
-                setErrors((errs) => ({ ...errs, agreed: undefined }));
-                setAgreed(e.target.checked);
-              }}
-            />
-            <span><LegalSentence prefix={t.legal.iAgree} and={t.legal.iAgreeAnd} /></span>
-          </label>
-          {errors.agreed && <FieldError id="register-agree-error">{errors.agreed}</FieldError>}
-        </div>
+        <AgreeCheckbox
+          checked={agreed}
+          error={errors.agreed}
+          onChange={(checked) => {
+            setErrors((errs) => ({ ...errs, agreed: undefined }));
+            setAgreed(checked);
+          }}
+        />
         {captcha.element}
         <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.createAccount}</Button>
       </form>

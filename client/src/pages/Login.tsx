@@ -1,5 +1,5 @@
 // src/pages/Login.tsx
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import type { AppError } from '@/lib/result';
@@ -29,6 +29,8 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<FieldErrors<'email' | 'password'>>({});
   const formRef = useRef<HTMLFormElement>(null);
+  // A sign-in error belongs to this page: don't carry it to /register or elsewhere.
+  useEffect(() => clearAuthError, [clearAuthError]);
 
   // A guest may still sign in to a real account (that replaces the guest session;
   // their own face profile finds them in the photos again).
