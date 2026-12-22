@@ -46,7 +46,7 @@ export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
-  const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', confirm: '' });
+  const [form, setForm] = useState({ fullName: '', email: '', password: '', confirm: '' });
   const [agreed, setAgreed] = useState(false);
   type Key = keyof typeof form | 'agreed';
   const [errors, setErrors] = useState<FieldErrors<Key>>({});
@@ -90,7 +90,6 @@ export default function Register() {
       email: form.email,
       password: form.password,
       fullName: form.fullName,
-      phone: form.phone,
       captchaToken: captcha.token,
       acceptedLegalVersion: LEGAL_VERSION,
     });
@@ -130,14 +129,10 @@ export default function Register() {
           <Field label={t.common.fullName} error={errors.fullName}>
             <Input required autoComplete="name" maxLength={100} value={form.fullName} onChange={set('fullName')} />
           </Field>
-          <Field label={t.auth.phoneOptional}>
-            <Input type="tel" autoComplete="tel" maxLength={32} value={form.phone} onChange={set('phone')} />
+          {/* No phone at sign-up: nothing uses it yet, so don't ask for it (it stays editable in Profile). */}
+          <Field label={t.common.email} error={errors.email}>
+            <Input type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
           </Field>
-          <div className="sm:col-span-2">
-            <Field label={t.common.email} error={errors.email}>
-              <Input type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
-            </Field>
-          </div>
           <Field label={t.common.password} hint={t.common.minPassword(MIN_PASSWORD)} error={errors.password}>
             <PasswordInput required autoComplete="new-password" value={form.password} onChange={set('password')} />
           </Field>

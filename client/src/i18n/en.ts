@@ -503,6 +503,7 @@ export const en = {
   },
 
   profile: {
+    phoneHint: 'With country code, e.g. +972 50 123 4567. FaceO does not use it to contact you; members of your groups may be able to see it.',
     title: 'Profile & face',
     welcome: 'Welcome to FaceO! One last step: add a selfie below so we can find you in group photos.',
     faceSection: 'Face recognition',
