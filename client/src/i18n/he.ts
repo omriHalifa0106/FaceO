@@ -83,6 +83,8 @@ export const he: Dict = {
     phoneOptional: 'טלפון (לא חובה)',
     confirmPassword: 'אימות סיסמה',
     passwordsDontMatch: 'הסיסמאות אינן תואמות.',
+    returnToPage: 'אחרי ההתחברות נחזור לדף שניסית לפתוח.',
+    returnToInvite: 'אחרי ההתחברות נחזור לאירוע שנכנסת אליו מקישור ההזמנה, כדי שגם החשבון יצטרף אליו.',
     createAccount: 'יצירת חשבון',
     haveAccount: 'כבר יש לך חשבון?',
     checkEmailTitle: 'בדוק/י את האימייל',

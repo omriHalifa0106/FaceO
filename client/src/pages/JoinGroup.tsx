@@ -4,7 +4,7 @@
 // joins and asks for a selfie. A guest only ever sees the photos they're in.
 // "I have an account" / "Create an account" go through the usual pages and
 // come back here.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Calendar, ScanFace, Users } from 'lucide-react';
 import { Group } from '@/api/entities';
@@ -16,7 +16,7 @@ import GoogleButton from '@/components/GoogleButton';
 import LegalNote from '@/components/LegalAgreement';
 import QuickSelfie from '@/components/QuickSelfie';
 import { Button, ErrorBanner, Field, Input, Spinner, formatDate } from '@/components/ui';
-import { rememberGuestInvite } from '@/lib/guestInvite';
+import { forgetGuestInvite, isRememberedGuestInvite, rememberGuestInvite } from '@/lib/guestInvite';
 import { signInWithGoogle } from '@/lib/oauth';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -38,6 +38,12 @@ export default function JoinGroup() {
 
   // Works signed out too (the token is the secret); reloads after signing in for is_member.
   const preview = useAsync(() => Group.invitePreview(token), [token, isAuthenticated]);
+
+  // A real account has come back to the invite it was saved for: done with it.
+  // Otherwise every later sign-in on this device would land in this event again.
+  useEffect(() => {
+    if (isAuthenticated && !isGuest && isRememberedGuestInvite(token)) forgetGuestInvite();
+  }, [isAuthenticated, isGuest, token]);
 
   if (isLoadingAuth) return <Spinner />;
 

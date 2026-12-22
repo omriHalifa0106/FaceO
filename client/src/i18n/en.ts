@@ -84,6 +84,8 @@ export const en = {
     phoneOptional: 'Phone (optional)',
     confirmPassword: 'Confirm password',
     passwordsDontMatch: 'Passwords do not match.',
+    returnToPage: 'After you sign in, you will go back to the page you were opening.',
+    returnToInvite: 'After you sign in, you will go back to the event you joined as a guest, so your account joins it too.',
     createAccount: 'Create account',
     haveAccount: 'Already have an account?',
     checkEmailTitle: 'Check your email',
