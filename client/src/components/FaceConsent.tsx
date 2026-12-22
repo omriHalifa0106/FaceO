@@ -32,7 +32,7 @@ export default function FaceConsent({ className }: { className?: string }) {
     <div className={className ?? 'space-y-4'}>
       <ErrorBanner error={error} />
       <div className="flex items-start gap-3">
-        <ShieldCheck className="mt-0.5 shrink-0 text-teal-600" />
+        <ShieldCheck className="mt-0.5 shrink-0 text-teal-700" />
         <div className="space-y-2 text-sm text-slate-600">
           <p className="font-semibold text-slate-800">{t.face.consentTitle}</p>
           <ul className="list-disc space-y-1 ps-5">

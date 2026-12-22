@@ -27,7 +27,7 @@ export default function AccountCard() {
     <Card className="space-y-6">
       <section>
         <h2 className="mb-2 flex items-center gap-2 font-semibold text-slate-900">
-          <Gem size={18} className="text-teal-600" aria-hidden /> {t.account.planTitle}
+          <Gem size={18} className="text-teal-700" aria-hidden /> {t.account.planTitle}
         </h2>
         <p className="text-sm text-slate-600">{t.account.planBody}</p>
         <p className="mt-2 text-sm text-slate-600">

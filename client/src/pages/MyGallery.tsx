@@ -98,7 +98,7 @@ export default function MyGallery() {
       {!profile?.face_enrolled_at && (
         <div className="mb-5">
           <EmptyState icon={<ScanFace size={40} />} title={t.gallery.notSetUpTitle}>
-            <Link to="/profile" className="font-semibold text-teal-600 hover:underline">{t.gallery.notSetUpLink}</Link> {t.gallery.notSetUpRest}
+            <Link to="/profile" className="font-semibold text-teal-700 hover:underline">{t.gallery.notSetUpLink}</Link> {t.gallery.notSetUpRest}
           </EmptyState>
         </div>
       )}
@@ -155,7 +155,7 @@ export default function MyGallery() {
               aria-pressed={best === b}
               className={cn(
                 'rounded-full px-4 py-2 text-sm font-medium transition',
-                best === b ? 'bg-teal-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400',
+                best === b ? 'bg-teal-700 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-400',
               )}
             >
               {b ? t.gallery.sortBest : t.gallery.sortRecent}

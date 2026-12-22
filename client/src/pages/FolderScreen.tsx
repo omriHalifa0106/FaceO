@@ -55,7 +55,7 @@ export default function FolderScreen() {
   if (isGuest && !guest) {
     return (
       <div className="space-y-4">
-        <Link to={backTo} className="inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-teal-600"><ArrowLeft size={16} className="rtl:-scale-x-100" /> {t.people.backToPeople}</Link>
+        <Link to={backTo} className="inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-teal-700"><ArrowLeft size={16} className="rtl:-scale-x-100" /> {t.people.backToPeople}</Link>
         <EmptyState title={t.people.guestGone}>{t.people.guestGoneBody}</EmptyState>
       </div>
     );
@@ -63,7 +63,7 @@ export default function FolderScreen() {
 
   return (
     <div>
-      <Link to={backTo} className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-teal-600">
+      <Link to={backTo} className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-teal-700">
         <ArrowLeft size={16} className="rtl:-scale-x-100" /> {group.data?.name ?? t.groups.backToGroups} · {t.people.backToPeople}
       </Link>
       <PageHeader

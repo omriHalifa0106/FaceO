@@ -101,7 +101,7 @@ export default function PossibleMatches({
   return (
     <Card className="space-y-4">
       <div className="flex items-start gap-3">
-        <Search size={20} className="mt-0.5 shrink-0 text-teal-600" />
+        <Search size={20} className="mt-0.5 shrink-0 text-teal-700" />
         <div>
           <h3 className="font-semibold text-slate-900">{t.possible.title}</h3>
           <p className="text-sm text-slate-500">{t.possible.body}</p>
@@ -160,7 +160,7 @@ export default function PossibleMatches({
                   onClick={() => void confirm(m)}
                   disabled={busy === m.tag_id}
                   aria-label={t.possible.yes}
-                  className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+                  className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-teal-700 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
                 >
                   <Check size={16} /> {t.possible.yes}
                 </button>

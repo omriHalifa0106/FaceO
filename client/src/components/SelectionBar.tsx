@@ -51,7 +51,7 @@ export default function SelectionBar<T extends DownloadablePhoto>({
             disabled={selection.count === 0}
             onClick={() => void dialog.open(async () => ({ data: selection.items, error: null }))}
             className={cn(
-              'flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-teal-600 px-4 text-sm font-semibold text-white',
+              'flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-teal-700 px-4 text-sm font-semibold text-white',
               'disabled:bg-teal-300',
             )}
           >

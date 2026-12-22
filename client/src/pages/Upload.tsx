@@ -24,7 +24,7 @@ export default function Upload() {
         <Spinner />
       ) : !groups.data?.length ? (
         <EmptyState title={t.upload.joinFirst}>
-          <Link to="/groups?create=1" className="font-semibold text-teal-600 hover:underline">{t.upload.createGroup}</Link>
+          <Link to="/groups?create=1" className="font-semibold text-teal-700 hover:underline">{t.upload.createGroup}</Link>
         </EmptyState>
       ) : (
         <div className="space-y-5">
