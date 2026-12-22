@@ -4,6 +4,7 @@ import LanguageSwitcher from '@/i18n/LanguageSwitcher';
 import Logo from '@/components/Logo';
 import LegalLinks from '@/components/LegalLinks';
 import { cn } from '@/components/ui';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 /**
  * wide: a wider card for long forms (sign-up), so fields can sit two per row
@@ -20,6 +21,7 @@ export default function AuthShell({
   wide?: boolean;
   children: ReactNode;
 }) {
+  useDocumentTitle(title);
   return (
     <div className="relative flex min-h-screen flex-col bg-slate-50 px-4">
       {/* Language first: someone who can't read the page has to find it without reading. */}
