@@ -10,6 +10,7 @@ import LegalNote, { LegalSentence } from '@/components/LegalAgreement';
 import { LEGAL_VERSION } from '@/config/legal';
 import SaveAccount from '@/components/SaveAccount';
 import { useSignOut } from '@/components/SignOutDialog';
+import PasswordStrength from '@/components/PasswordStrength';
 import { signInWithGoogle } from '@/lib/oauth';
 import { Button, ErrorBanner, Field, FieldError, Input, PasswordInput, focusFirstInvalid } from '@/components/ui';
 import { hasErrors, isEmail, MIN_PASSWORD, type FieldErrors } from '@/lib/validate';
@@ -133,12 +134,15 @@ export default function Register() {
           <Field label={t.common.email} error={errors.email}>
             <Input type="email" placeholder={t.forms.examples.email} required autoComplete="email" value={form.email} onChange={set('email')} />
           </Field>
-          <Field label={t.common.password} hint={t.common.minPassword(MIN_PASSWORD)} error={errors.password}>
-            <PasswordInput required autoComplete="new-password" value={form.password} onChange={set('password')} />
+          <Field label={t.common.password} error={errors.password}>
+            <PasswordInput required autoComplete="new-password" aria-describedby="register-password-rules" value={form.password} onChange={set('password')} />
           </Field>
           <Field label={t.auth.confirmPassword} error={errors.confirm}>
             <PasswordInput required autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
           </Field>
+          <div className="sm:col-span-2">
+            <PasswordStrength id="register-password-rules" password={form.password} email={form.email} />
+          </div>
         </div>
         <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
           <summary className="min-h-6 cursor-pointer font-medium text-slate-800">{t.legal.summaryTitle}</summary>

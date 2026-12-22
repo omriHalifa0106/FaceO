@@ -41,6 +41,17 @@ export const he: Dict = {
     passwordTooShort: (n) => `הסיסמה חייבת להכיל לפחות ${n} תווים.`,
   },
 
+  password: {
+    rulesTitle: 'כללי סיסמה:',
+    ruleLength: (n) => `לפחות ${n} תווים (חובה)`,
+    ruleMixed: 'אותיות ומספרים',
+    ruleLong: '12 תווים או יותר',
+    ruleNotPersonal: 'לא השם מהאימייל ולא סיסמה נפוצה',
+    recommended: '(מומלץ)',
+    met: 'מתקיים',
+    strength: ['', 'חוזק: חלש', 'חוזק: בינוני', 'חוזק: טוב', 'חוזק: חזק'],
+  },
+
   forms: {
     examples: {
       email: 'name@example.com',
