@@ -118,7 +118,7 @@ export default function Register() {
     <AuthShell title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle}>
       <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-4">
         <ErrorBanner error={googleError || authError} />
-        {authError?.code === 'user_already_exists' && (
+        {(authError?.code === 'user_already_exists' || authError?.code === 'email_exists') && (
           <p className="-mt-2 text-center text-sm">
             <Link to="/login" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.signIn}</Link>
             {' · '}

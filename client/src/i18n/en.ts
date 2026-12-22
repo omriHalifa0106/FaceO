@@ -579,7 +579,34 @@ export const en = {
       'You need to sign in first.': 'You need to sign in first.',
       'User already registered': 'An account with this email already exists. Sign in or reset your password.',
     } as Record<string, string>,
-    patterns: [] as Array<[RegExp, (...groups: string[]) => string]>,
+    /**
+     * Supabase Auth error codes (AuthApiError.code), used when the message
+     * itself has no translation: their wording changes between versions.
+     */
+    byCode: {
+      weak_password: 'This password is too weak. Use at least 8 characters and mix letters and numbers.',
+      same_password: 'The new password must be different from the old one.',
+      email_address_invalid: 'This email address is not valid.',
+      email_address_not_authorized: 'Emails cannot be sent to this address. Use a different email.',
+      email_exists: 'An account with this email already exists. Sign in or reset your password.',
+      user_already_exists: 'An account with this email already exists. Sign in or reset your password.',
+      invalid_credentials: 'Wrong email or password.',
+      email_not_confirmed: 'This email is not confirmed yet. Check your inbox.',
+      over_email_send_rate_limit: 'Too many emails were sent. Try again later.',
+      over_request_rate_limit: 'Too many attempts. Wait a few minutes and try again.',
+      captcha_failed: 'The security check failed. Complete it again and retry.',
+      signup_disabled: 'New sign-ups are closed right now.',
+      email_provider_disabled: 'Signing up with email is turned off right now. Use Google instead.',
+      validation_failed: 'Some details are not valid. Check the form and try again.',
+      session_expired: 'Your session has expired. Sign in again.',
+      request_timeout: 'The server took too long to answer. Try again.',
+    } as Record<string, string>,
+    /** Shown instead of an untranslated server message (the raw text goes to the console in dev). */
+    authFallback: 'Something went wrong. Try again in a moment.',
+    patterns: [
+      [/^For security purposes, you can only request this after (\d+) seconds?\.?$/, (s) => `For security, wait ${s} seconds and try again.`],
+      [/^Password should be at least (\d+) characters\.?$/, (n) => `Password must be at least ${n} characters.`],
+    ] as Array<[RegExp, (...groups: string[]) => string]>,
   },
 };
 

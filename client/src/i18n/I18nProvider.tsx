@@ -37,7 +37,8 @@ interface I18nValue {
   t: Dict;
   setLang: (lang: Lang) => void;
   /** Translate a message that came from the server / an Error (best effort). */
-  translateError: (message: string) => string;
+  /** code: the AppError code, used when the message itself has no translation. */
+  translateError: (message: string, code?: string | null) => string;
 }
 
 const I18nContext = createContext<I18nValue | undefined>(undefined);
@@ -67,7 +68,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       dir: lang === 'he' ? 'rtl' : 'ltr',
       t,
       setLang,
-      translateError: (message: string) => translateMessage(t, message),
+      translateError: (message: string, code?: string | null) => translateMessage(t, lang, message, code),
     };
   }, [lang, setLang]);
 
@@ -89,12 +90,20 @@ export function currentLocale(): string {
  * Map known English messages (data layer fallbacks, SQL exceptions, Supabase
  * Auth, upload validation) to the active language. Unknown messages pass through.
  */
-function translateMessage(t: Dict, message: string): string {
+function translateMessage(t: Dict, lang: Lang, message: string, code?: string | null): string {
   const exact = t.errors.exact[message as keyof typeof t.errors.exact];
   if (exact) return exact;
+  const byCode = code ? t.errors.byCode[code] : undefined;
+  if (byCode) return byCode;
   for (const [pattern, render] of t.errors.patterns) {
     const m = message.match(pattern);
     if (m) return render(...m.slice(1));
+  }
+  // An unknown Supabase Auth error (snake_case code) would show English text
+  // in the Hebrew UI: say something generic instead.
+  if (lang !== 'en' && code && /^[a-z][a-z_]+$/.test(code)) {
+    if (import.meta.env.DEV) console.warn('[FaceO] untranslated auth error', code, message);
+    return t.errors.authFallback;
   }
   return message;
 }
