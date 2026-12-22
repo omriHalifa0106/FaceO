@@ -6,6 +6,7 @@ import type { AppError } from '@/lib/result';
 import AuthShell from '@/components/AuthShell';
 import { useCaptcha } from '@/components/Captcha';
 import GoogleButton from '@/components/GoogleButton';
+import LegalNote from '@/components/LegalAgreement';
 import { guestInvitePath } from '@/lib/guestInvite';
 import { signInWithGoogle, takeNativeAuthError } from '@/lib/oauth';
 import { Button, ErrorBanner, Field, Input } from '@/components/ui';
@@ -68,6 +69,7 @@ export default function Login() {
           });
         }}
       />
+      <LegalNote />
       <p className="mt-6 text-center text-sm text-slate-500">
         {t.auth.newHere}{' '}
         <Link to="/register" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.createAccountLink}</Link>

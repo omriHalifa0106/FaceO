@@ -6,6 +6,8 @@ import { useAuth } from '@/context/AuthContext';
 import AuthShell from '@/components/AuthShell';
 import { useCaptcha } from '@/components/Captcha';
 import GoogleButton from '@/components/GoogleButton';
+import LegalNote, { LegalSentence } from '@/components/LegalAgreement';
+import { LEGAL_VERSION } from '@/config/legal';
 import SaveAccount from '@/components/SaveAccount';
 import { useSignOut } from '@/components/SignOutDialog';
 import { signInWithGoogle } from '@/lib/oauth';
@@ -46,6 +48,7 @@ export default function Register() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', confirm: '' });
+  const [agreed, setAgreed] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmSent, setConfirmSent] = useState(false);
@@ -66,8 +69,16 @@ export default function Register() {
     e.preventDefault();
     if (form.password.length < MIN_PASSWORD) return setLocalError(t.common.passwordTooShort(MIN_PASSWORD));
     if (form.password !== form.confirm) return setLocalError(t.auth.passwordsDontMatch);
+    if (!agreed) return setLocalError(t.legal.mustAgree);
     setSubmitting(true);
-    const res = await signUp({ email: form.email, password: form.password, fullName: form.fullName, phone: form.phone, captchaToken: captcha.token });
+    const res = await signUp({
+      email: form.email,
+      password: form.password,
+      fullName: form.fullName,
+      phone: form.phone,
+      captchaToken: captcha.token,
+      acceptedLegalVersion: LEGAL_VERSION,
+    });
     captcha.reset();
     setSubmitting(false);
     if (res.error) return;
@@ -114,6 +125,24 @@ export default function Register() {
         <Field label={t.auth.confirmPassword}>
           <Input type="password" required autoComplete="new-password" value={form.confirm} onChange={set('confirm')} />
         </Field>
+        <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          <summary className="min-h-6 cursor-pointer font-medium text-slate-800">{t.legal.summaryTitle}</summary>
+          <ul className="mt-2 list-disc space-y-1 ps-5">
+            {t.legal.summaryPoints.map((point) => <li key={point}>{point}</li>)}
+          </ul>
+        </details>
+        <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-5 w-5 shrink-0"
+            checked={agreed}
+            onChange={(e) => {
+              setLocalError(null);
+              setAgreed(e.target.checked);
+            }}
+          />
+          <span><LegalSentence prefix={t.legal.iAgree} and={t.legal.iAgreeAnd} /></span>
+        </label>
         {captcha.element}
         <Button type="submit" loading={submitting} disabled={!captcha.ready} className="w-full py-3">{t.auth.createAccount}</Button>
       </form>
@@ -131,6 +160,7 @@ export default function Register() {
           });
         }}
       />
+      <LegalNote />
       <p className="mt-6 text-center text-sm text-slate-500">
         {t.auth.haveAccount}{' '}
         <Link to="/login" state={location.state} className="font-semibold text-teal-600 hover:underline">{t.auth.signIn}</Link>

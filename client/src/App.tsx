@@ -17,6 +17,7 @@ import Upload from '@/pages/Upload';
 import MyGallery from '@/pages/MyGallery';
 import Profile from '@/pages/Profile';
 import JoinGroup from '@/pages/JoinGroup';
+import Legal from '@/pages/Legal';
 
 /** Where a guest (no account) lands: everything they can see is "photos of me". */
 const GUEST_HOME = '/me/photos';
@@ -43,6 +44,8 @@ function AppRoutes() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/join/:token" element={<JoinGroup />} />
+      <Route path="/privacy" element={<Legal doc="privacy" />} />
+      <Route path="/terms" element={<Legal doc="terms" />} />
 
       {/* Authenticated */}
       <Route path="/" element={<Protected><Home /></Protected>} />
