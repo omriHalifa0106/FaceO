@@ -7,7 +7,7 @@ import { uploadAvatar } from '@/lib/storage';
 import FaceEnrollment from '@/components/FaceEnrollment';
 import SaveAccount from '@/components/SaveAccount';
 import LegalLinks from '@/components/LegalLinks';
-import { Avatar, Button, Card, ErrorBanner, Field, Input, PageHeader, SuccessBanner, cn } from '@/components/ui';
+import { Avatar, Button, Card, ErrorBanner, Field, Input, PasswordInput, PageHeader, SuccessBanner, cn } from '@/components/ui';
 import { MIN_PASSWORD } from '@/lib/validate';
 import type { AppError } from '@/lib/result';
 import { LANGUAGES, useI18n } from '@/i18n/I18nProvider';
@@ -182,7 +182,7 @@ export default function Profile() {
           <ErrorBanner error={pwErr} />
           {pwMsg && <SuccessBanner>{pwMsg}</SuccessBanner>}
           <Field label={t.auth.newPassword} hint={t.common.minPassword(MIN_PASSWORD)} error={pwFieldErr}>
-            <Input type="password" autoComplete="new-password" value={password} onChange={(e) => { setPwFieldErr(null); setPassword(e.target.value); }} />
+            <PasswordInput autoComplete="new-password" value={password} onChange={(e) => { setPwFieldErr(null); setPassword(e.target.value); }} />
           </Field>
           <Button type="submit" loading={pwSaving}>{t.profile.updatePassword}</Button>
         </form>

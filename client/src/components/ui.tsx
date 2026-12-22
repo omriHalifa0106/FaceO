@@ -5,12 +5,13 @@ import {
   isValidElement,
   useEffect,
   useId,
+  useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import { useBackHandler } from '@/hooks/useBackHandler';
@@ -75,19 +76,26 @@ export function Field({
   const hintId = showHint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined;
-  const control = isValidElement(children)
-    ? cloneElement(children as ReactElement<Record<string, unknown>>, {
+  const child = isValidElement(children) ? (children as ReactElement<Record<string, unknown>>) : null;
+  const controlId = (child?.props.id as string | undefined) ?? `${id}-control`;
+  const control = child
+    ? cloneElement(child, {
+        id: controlId,
         'aria-describedby': describedBy,
         'aria-invalid': error ? true : undefined,
       })
     : children;
+  // label/htmlFor rather than wrapping: a button inside the control (show
+  // password) must not become part of the field's accessible name.
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
+    <div>
+      <label htmlFor={child ? controlId : undefined} className="mb-1 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
       {control}
       {error && <FieldError id={errorId}>{error}</FieldError>}
       {showHint && <span id={hintId} className="mt-1 block text-xs text-slate-500">{hint}</span>}
-    </label>
+    </div>
   );
 }
 
@@ -118,6 +126,28 @@ const LTR_TYPES = new Set(['email', 'tel', 'url', 'password']);
 export function Input({ className, dir, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   const ltr = LTR_TYPES.has(rest.type ?? '');
   return <input {...rest} dir={dir ?? (ltr ? 'ltr' : undefined)} className={cn(CONTROL, ltr && 'rtl:text-right', className)} />;
+}
+
+/** Password field with a show/hide button (the button sits at the line's end in either language). */
+export function PasswordInput({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const { t, dir } = useI18n();
+  const [shown, setShown] = useState(false);
+  // The input itself is always LTR, so pad the physical side the button is on.
+  const side = dir === 'rtl' ? 'left-0' : 'right-0';
+  return (
+    <div className="relative">
+      <Input {...rest} type={shown ? 'text' : 'password'} dir="ltr" className={cn(dir === 'rtl' ? 'pl-12 text-right' : 'pr-12', className)} />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? t.common.hidePassword : t.common.showPassword}
+        aria-pressed={shown}
+        className={cn('absolute top-0 flex h-full w-11 items-center justify-center rounded-xl text-slate-500 hover:text-slate-800', side)}
+      >
+        {shown ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+      </button>
+    </div>
+  );
 }
 
 export function TextArea({ className, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {

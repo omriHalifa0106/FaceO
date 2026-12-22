@@ -35,6 +35,8 @@ export const en = {
     faces: (n: number) => plural(n, 'face', 'faces'),
     guestName: (n: number) => `Guest ${n}`,
     minPassword: (n: number) => `At least ${n} characters`,
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     passwordTooShort: (n: number) => `Password must be at least ${n} characters.`,
   },
 

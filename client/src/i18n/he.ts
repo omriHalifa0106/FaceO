@@ -36,6 +36,8 @@ export const he: Dict = {
     faces: (n) => `${n} פנים`,
     guestName: (n) => `אורח ${n}`,
     minPassword: (n) => `לפחות ${n} תווים`,
+    showPassword: 'הצגת הסיסמה',
+    hidePassword: 'הסתרת הסיסמה',
     passwordTooShort: (n) => `הסיסמה חייבת להכיל לפחות ${n} תווים.`,
   },
 

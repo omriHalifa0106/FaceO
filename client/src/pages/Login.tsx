@@ -9,7 +9,7 @@ import GoogleButton from '@/components/GoogleButton';
 import LegalNote from '@/components/LegalAgreement';
 import { guestInvitePath } from '@/lib/guestInvite';
 import { signInWithGoogle, takeNativeAuthError } from '@/lib/oauth';
-import { Button, ErrorBanner, Field, Input, focusFirstInvalid } from '@/components/ui';
+import { Button, ErrorBanner, Field, Input, PasswordInput, focusFirstInvalid } from '@/components/ui';
 import { hasErrors, isEmail, type FieldErrors } from '@/lib/validate';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -46,7 +46,10 @@ export default function Login() {
     const res = await signIn(email, password, captcha.token);
     captcha.reset();
     setSubmitting(false);
-    if (!res.error) navigate(from, { replace: true });
+    if (!res.error) return navigate(from, { replace: true });
+    // Don't leave a wrong password in the field: clear it and let the user retype.
+    setPassword('');
+    formRef.current?.querySelector<HTMLInputElement>('input[autocomplete="current-password"]')?.focus();
   };
 
   return (
@@ -57,7 +60,7 @@ export default function Login() {
           <Input type="email" autoComplete="email" required value={email} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, email: undefined })); setEmail(e.target.value); }} />
         </Field>
         <Field label={t.common.password} error={errors.password}>
-          <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, password: undefined })); setPassword(e.target.value); }} />
+          <PasswordInput autoComplete="current-password" required value={password} onChange={(e) => { clearAuthError(); setErrors((x) => ({ ...x, password: undefined })); setPassword(e.target.value); }} />
         </Field>
         <div className="text-end text-sm">
           <Link to="/forgot-password" className="text-teal-600 hover:underline">{t.auth.forgotPassword}</Link>

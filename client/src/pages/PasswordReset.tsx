@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import AuthShell from '@/components/AuthShell';
 import { useCaptcha } from '@/components/Captcha';
-import { Button, ErrorBanner, Field, Input, SuccessBanner, Spinner } from '@/components/ui';
+import { Button, ErrorBanner, Field, Input, PasswordInput, SuccessBanner, Spinner } from '@/components/ui';
 import { isEmail, MIN_PASSWORD } from '@/lib/validate';
 import type { AppError } from '@/lib/result';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -91,7 +91,7 @@ export function ResetPassword() {
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <ErrorBanner error={error} />
         <Field label={t.auth.newPassword} hint={t.common.minPassword(MIN_PASSWORD)} error={fieldError}>
-          <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => { setFieldError(null); setPassword(e.target.value); }} />
+          <PasswordInput required autoComplete="new-password" value={password} onChange={(e) => { setFieldError(null); setPassword(e.target.value); }} />
         </Field>
         <Button type="submit" loading={submitting} className="w-full py-3">{t.auth.savePassword}</Button>
       </form>
