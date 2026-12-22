@@ -42,6 +42,14 @@ export const he: Dict = {
   },
 
   forms: {
+    examples: {
+      email: 'name@example.com',
+      fullName: 'למשל: דנה כהן',
+      guestName: 'למשל: דנה',
+      phone: '+972 50 123 4567',
+      location: 'למשל: תל אביב',
+      groupDescription: 'למשל: תמונות מהטקס ומהמסיבה',
+    },
     nameRequired: 'יש להזין שם.',
     emailRequired: 'יש להזין כתובת אימייל.',
     emailInvalid: 'כתובת האימייל לא נראית תקינה. כדאי לבדוק שאין בה טעות הקלדה.',
