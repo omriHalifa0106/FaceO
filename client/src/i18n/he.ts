@@ -49,6 +49,15 @@ export const he: Dict = {
     confirmRequired: 'יש להקליד את הסיסמה שוב.',
   },
 
+  notFound: {
+    title: 'הדף לא נמצא',
+    body: 'הכתובת הזו לא קיימת ב-FaceO. ייתכן שיש טעות בקישור או שהוא כבר לא בתוקף.',
+    home: 'לדף הבית',
+    signIn: 'להתחברות',
+    groups: 'הקבוצות שלי',
+    inviteHint: 'קיבלת קישור הזמנה שלא נפתח? כדאי לבקש קישור חדש ממי ששלח אותו.',
+  },
+
   nav: {
     short: { home: 'בית', groups: 'קבוצות', upload: 'העלאה', photosOfMe: 'התמונות שלי', profile: 'פרופיל' },
     home: 'בית',
