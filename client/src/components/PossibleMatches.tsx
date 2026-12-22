@@ -2,7 +2,7 @@
 // Shows faces just above the automatic-match threshold (poor light, profile,
 // sunglasses) on demand, so the normal "I'm in" view stays clean. Each one can
 // be confirmed (teaches the matcher) or dismissed (never suggested again).
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import { PossibleMatches as Api, Tag as TagApi } from '@/api/entities';
 import { useAuth } from '@/context/AuthContext';
@@ -31,11 +31,14 @@ const THUMB_OK_MIN_BOX = 0.15;
 export default function PossibleMatches({
   groupId,
   onConfirmed,
+  initialLevel,
 }: {
   /** null = across all my groups */
   groupId: UUID | null;
   /** A face was confirmed as me: the caller should reload its "I'm in" list. */
   onConfirmed: () => void;
+  /** Start searching right away at this level (its own tab) instead of waiting for a choice. */
+  initialLevel?: Level;
 }) {
   const { t } = useI18n();
   const { user } = useAuth();
@@ -66,6 +69,11 @@ export default function PossibleMatches({
     if (res.error) setError(res.error);
     else setItems(res.data);
   };
+
+  useEffect(() => {
+    if (initialLevel) void choose(initialLevel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
 
   const drop = (tagId: UUID) => setItems((prev) => prev?.filter((m) => m.tag_id !== tagId) ?? null);
 

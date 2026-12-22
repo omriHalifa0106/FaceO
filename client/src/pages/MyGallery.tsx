@@ -1,8 +1,9 @@
 // src/pages/MyGallery.tsx — every photo (all groups) where the current user was recognised
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckSquare, Images, ScanFace } from 'lucide-react';
-import { Photo, type PhotoWithGroup } from '@/api/entities';
+import { Photo, PossibleMatches as MatchesApi, type PhotoWithGroup } from '@/api/entities';
+import { useAsync } from '@/hooks/useAsync';
 import { resolveMyGuestTags } from '@/lib/guestResolution';
 import { useAuth } from '@/context/AuthContext';
 import { usePaged } from '@/hooks/usePaged';
@@ -22,6 +23,9 @@ import { useBackHandler } from '@/hooks/useBackHandler';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const PAGE_SIZE = 60;
+/** "Maybe you?" counts at the "more" level of PossibleMatches; above the cap it shows "99+". */
+const MAYBE_MAX_DISTANCE = 0.65;
+const MAYBE_COUNT_CAP = 99;
 
 export default function MyGallery() {
   const { profile, user, isGuest } = useAuth();
@@ -29,6 +33,20 @@ export default function MyGallery() {
   const [best, setBest] = useStoredFlag('faceo.gallery.bestFirst', user?.id);
   const list = usePaged<PhotoWithGroup>((page) => Photo.listMine(page, { best }), [best], PAGE_SIZE);
   const photos = list.items;
+  // Two tabs: the photos I'm recognised in, and "Maybe you?" (near misses to review).
+  const [params, setParams] = useSearchParams();
+  const canReview = !!profile?.face_enrolled_at && !isGuest;
+  const tab = canReview && params.get('tab') === 'maybe' ? 'maybe' : 'mine';
+  const mineCount = useAsync(() => Photo.countMine(), []);
+  // Same search the "Maybe you?" tab starts with; only its size is used here.
+  const maybeCount = useAsync(
+    () => (canReview ? MatchesApi.list(null, MAYBE_MAX_DISTANCE, { limit: MAYBE_COUNT_CAP + 1, offset: 0 }) : Promise.resolve({ data: [], error: null })),
+    [canReview],
+  );
+  const reloadCounts = () => {
+    void mineCount.reload();
+    void maybeCount.reload();
+  };
   const [preview, setPreview] = useState<string | null>(null);
   useBackHandler(!!preview, () => setPreview(null));
   const selection = useSelection<PhotoWithGroup>();
@@ -43,14 +61,17 @@ export default function MyGallery() {
     setSearching(false);
     if (res.error) return setError(res.error);
     setMessage(t.gallery.foundMore(res.data));
-    if (res.data > 0) void list.reload();
+    if (res.data > 0) {
+      void list.reload();
+      reloadCounts();
+    }
   };
 
   return (
     <div>
       <PageHeader
         title={t.gallery.title}
-        subtitle={t.gallery.subtitle}
+        subtitle={mineCount.data != null ? `${t.gallery.subtitle} ${t.gallery.count(mineCount.data)}` : t.gallery.subtitle}
         actions={
           <>
             {profile?.face_enrolled_at && (
@@ -82,6 +103,46 @@ export default function MyGallery() {
         </div>
       )}
       {isGuest && <div className="mb-5"><GuestAccountHint /></div>}
+      {canReview && (
+        <div role="tablist" aria-label={t.gallery.title} className="mb-5 flex gap-1 border-b border-slate-200">
+          {(['mine', 'maybe'] as const).map((id) => {
+            const n = id === 'mine' ? mineCount.data : maybeCount.data?.length;
+            return (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => {
+                  selection.clear();
+                  setParams(id === 'maybe' ? { tab: 'maybe' } : {}, { replace: true });
+                }}
+                className={cn(
+                  '-mb-px flex min-h-11 items-center gap-2 border-b-2 px-4 text-sm font-medium transition',
+                  tab === id ? 'border-teal-600 text-teal-800' : 'border-transparent text-slate-600 hover:text-slate-900',
+                )}
+              >
+                {id === 'mine' ? t.gallery.tabMine : t.gallery.tabMaybe}
+                {n != null && n > 0 && (
+                  <span className={cn('rounded-full px-2 text-xs font-semibold leading-5', id === 'maybe' ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700')}>
+                    {n > MAYBE_COUNT_CAP ? `${MAYBE_COUNT_CAP}+` : n}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {tab === 'maybe' ? (
+        <PossibleMatches
+          groupId={null}
+          initialLevel="more"
+          onConfirmed={() => {
+            void list.reload();
+            reloadCounts();
+          }}
+        />
+      ) : (
+      <>
       {photos.length > 1 && (
         <div className="mb-4 flex gap-2" role="group" aria-label={t.gallery.sortLabel}>
           {([false, true] as const).map((b) => (
@@ -125,10 +186,7 @@ export default function MyGallery() {
         </>
       )}
 
-      {profile?.face_enrolled_at && !isGuest && (
-        <div className="mt-6">
-          <PossibleMatches groupId={null} onConfirmed={() => void list.reload()} />
-        </div>
+      </>
       )}
 
       <SelectionBar selection={selection} visible={photos} zipName={t.download.zipSelected} />

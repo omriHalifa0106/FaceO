@@ -447,6 +447,9 @@ export const he: Dict = {
   gallery: {
     title: 'התמונות שלי',
     subtitle: 'כל התמונות, מכל הקבוצות שלך, שבהן זוהית.',
+    count: (n) => (n === 0 ? '' : n === 1 ? 'תמונה אחת עד עכשיו.' : `${n} תמונות עד עכשיו.`),
+    tabMine: 'התמונות שלי',
+    tabMaybe: 'אולי זה אתם?',
     searchAgain: 'חפש/י שוב',
     sortLabel: 'מיון',
     sortRecent: 'החדשות ביותר',
