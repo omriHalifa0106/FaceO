@@ -1,4 +1,5 @@
 // src/hooks/useGroupData.ts — group + members + guests, shared by group pages
+import { takePrimedGroup } from '@/lib/firstPage';
 import { useMemo } from 'react';
 import { EventGuest, Group } from '@/api/entities';
 import { useAsync } from '@/hooks/useAsync';
@@ -8,7 +9,7 @@ import type { UUID } from '@/types';
 
 export function useGroupData(groupId: UUID) {
   const { user, isGuest } = useAuth();
-  const group = useAsync(() => Group.get(groupId), [groupId]);
+  const group = useAsync(() => takePrimedGroup(groupId) ?? Group.get(groupId), [groupId]);
   const members = useAsync(() => Group.members(groupId), [groupId]);
   const guests = useAsync(() => EventGuest.list(groupId), [groupId]);
 

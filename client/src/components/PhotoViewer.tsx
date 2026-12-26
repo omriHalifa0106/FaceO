@@ -1,15 +1,14 @@
 // src/components/PhotoViewer.tsx — full photo with face boxes and tag management
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 'react';
-import { ChevronLeft, ChevronRight, Download, EyeOff, ExternalLink, RefreshCw, Trash2, Undo2, UserMinus, UserPlus, UserX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, EyeOff, ExternalLink, RefreshCw, Trash2, Undo2, UserMinus, UserPlus, UserX } from 'lucide-react';
 import { Tag as TagApi, Photo as PhotoApi, PhotoHide } from '@/api/entities';
-import { downloadSinglePhoto } from '@/lib/download';
 import { markFace, requestFaceScan } from '@/lib/faceRecognition';
-import { isNativeApp, saveToGallery } from '@/lib/native';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import { usePhotoDetails } from '@/hooks/usePhotoDetails';
 import { Badge, Button, ErrorBanner, Modal, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
-import GuestSavePrompt from '@/components/GuestSavePrompt';
+import FullPhoto from '@/components/FullPhoto';
+import SaveButton from '@/components/SaveButton';
 import { memberName } from '@/lib/people';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { Dict } from '@/i18n/en';
@@ -56,7 +55,6 @@ export default function PhotoViewer<P extends Photo>({
   const [hoverTag, setHoverTag] = useState<UUID | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   // Last photo saved to the device from here: a guest then sees "save your account".
-  const [savedPhotoId, setSavedPhotoId] = useState<UUID | null>(null);
   const [actionError, setActionErrorState] = useState<{ photoId: UUID; error: AppError } | null>(null);
   const [notice, setNoticeState] = useState<{ photoId: UUID; text: string } | null>(null);
   const { t: tr, dir } = useI18n();
@@ -100,15 +98,18 @@ export default function PhotoViewer<P extends Photo>({
   // Show face boxes only once THIS photo's image is on screen.
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
 
-  // Warm the browser cache with the neighbouring originals.
+  // Once this photo is on screen, warm the cache with its neighbours for swiping.
+  // (Not before: they would slow down the one being looked at.)
+  const currentReady = !!photo && loadedUrl === r2PublicUrl(photo.storage_key);
   const prevKey = index !== null ? photos[index - 1]?.storage_key : undefined;
   const nextKey = index !== null ? photos[index + 1]?.storage_key : undefined;
   useEffect(() => {
-    for (const key of [prevKey, nextKey]) {
+    if (!currentReady) return;
+    for (const key of [nextKey, prevKey]) {
       const src = r2PublicUrl(key);
       if (src) new Image().src = src;
     }
-  }, [prevKey, nextKey]);
+  }, [prevKey, nextKey, currentReady]);
 
   const prev = useCallback(() => index !== null && index > 0 && onIndexChange(index - 1), [index, onIndexChange]);
   const next = useCallback(
@@ -273,17 +274,15 @@ export default function PhotoViewer<P extends Photo>({
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          <div ref={frameRef} className="relative inline-block select-none">
-            {!imageReady && thumbUrl && (
-              <img src={thumbUrl} alt="" className="block h-[70vh] max-h-[70vh] max-w-full object-contain blur-[1px]" />
-            )}
-            <img
-              key={photo.id}
-              src={url}
-              alt=""
-              onLoad={() => setLoadedUrl(url)}
-              className={cn('block max-h-[70vh] max-w-full', !imageReady && (thumbUrl ? 'hidden' : 'invisible'))}
-            />
+          <FullPhoto
+            key={photo.id}
+            url={url}
+            thumbUrl={thumbUrl}
+            width={photo.width}
+            height={photo.height}
+            frameRef={frameRef}
+            onReady={() => setLoadedUrl(url)}
+          >
             {imageReady && markMode && (
               <div
                 className="absolute inset-0 z-10 cursor-crosshair touch-none bg-black/20"
@@ -318,7 +317,7 @@ export default function PhotoViewer<P extends Photo>({
                 </span>
               </div>
             ))}
-          </div>
+          </FullPhoto>
           {index! > 0 && (
             <button onClick={prev} className="absolute start-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 hover:bg-white" aria-label={tr.common.previous}>
               <ChevronLeft size={20} className="rtl:-scale-x-100" />
@@ -333,6 +332,7 @@ export default function PhotoViewer<P extends Photo>({
 
         {/* Faces / tags */}
         <div className="space-y-4">
+          <SaveButton photos={[photo]} className="min-h-12 w-full" />
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-slate-900">{tr.viewer.peopleInPhoto}</h3>
             {photo.face_status === 'failed' ? (
@@ -498,39 +498,12 @@ export default function PhotoViewer<P extends Photo>({
             <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:border-teal-400">
               <ExternalLink size={15} /> {tr.viewer.original}
             </a>
-            <Button
-              variant="secondary"
-              loading={busy === 'download'}
-              onClick={() =>
-                void run(
-                  'download',
-                  isNativeApp
-                    ? async () => {
-                        const res = await saveToGallery([photo]);
-                        if (!res.error) {
-                          setNotice(tr.download.savedToGallery(1, 0));
-                          setSavedPhotoId(photo.id);
-                        }
-                        return res;
-                      }
-                    : async () => {
-                        const res = await downloadSinglePhoto(photo);
-                        if (!res.error) setSavedPhotoId(photo.id);
-                        return res;
-                      },
-                  'none',
-                )
-              }
-            >
-              <Download size={15} /> {tr.download.single}
-            </Button>
             {canDeletePhoto && (
               <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={onDeletePhoto} loading={busy === 'delete'}>
                 <Trash2 size={15} /> {tr.common.delete}
               </Button>
             )}
           </div>
-          {savedPhotoId === photo.id && <GuestSavePrompt />}
         </div>
       </div>
     </Modal>

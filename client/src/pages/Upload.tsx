@@ -1,9 +1,11 @@
 // src/pages/Upload.tsx — pick a group, then upload many photos
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import { Group } from '@/api/entities';
 import { useAsync } from '@/hooks/useAsync';
 import UploadPanel from '@/components/UploadPanel';
+import { useUploads } from '@/hooks/useUploads';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Card, EmptyState, ErrorBanner, Field, PageHeader, Spinner } from '@/components/ui';
 
@@ -13,7 +15,9 @@ export default function Upload() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string>(params.get('group') ?? '');
-  const groupId = selected || groups.data?.[0]?.id || '';
+  // Land on the event that is already uploading, if any.
+  const uploading = useUploads().items.find((i) => i.stage !== 'done')?.groupId;
+  const groupId = selected || uploading || groups.data?.[0]?.id || '';
   const current = groups.data?.find((g) => g.id === groupId);
 
   return (
@@ -24,7 +28,9 @@ export default function Upload() {
         <Spinner />
       ) : !groups.data?.length ? (
         <EmptyState title={t.upload.joinFirst}>
-          <Link to="/groups?create=1" className="font-semibold text-teal-700 hover:underline">{t.upload.createGroup}</Link>
+          <Link to="/groups?create=1" className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-xl bg-teal-700 px-5 text-sm font-semibold text-white transition hover:bg-teal-800">
+            <Plus size={16} /> {t.nav.newEvent}
+          </Link>
         </EmptyState>
       ) : (
         <div className="space-y-5">

@@ -1,11 +1,11 @@
 // src/components/PhotoGrid.tsx — responsive photo grid with status badges and
 // optional multi-select (long-press a photo, or a "Select" button, to start).
-import { useRef, useState } from 'react';
-import { AlertTriangle, Check, Loader2, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Check, Image as ImageIcon, ImageOff, Loader2, RefreshCw, Users } from 'lucide-react';
 import { r2PublicUrl } from '@/lib/supabaseClient';
 import type { Photo } from '@/types';
 import { useI18n } from '@/i18n/I18nProvider';
-import { cn } from '@/components/ui';
+import { Button, cn } from '@/components/ui';
 import type { Selection } from '@/hooks/useSelection';
 
 const LONG_PRESS_MS = 450;
@@ -19,32 +19,117 @@ const EAGER_COUNT = 12;
 /** Size of the worker's thumbnails (worker/faceo_worker/pipeline.py THUMB_MAX_SIDE). */
 const THUMB_SIDE = 480;
 
-/**
- * One grid image: fades in when decoded over a neutral, fixed-size tile (the
- * tile is aspect-square, so nothing moves). Thumbnail when there is one; if
- * it's missing in storage, the original once, at low priority (it is large).
- */
-function GridImage({ thumb, original, eager, className }: { thumb: string | null; original: string | null; eager: boolean; className?: string }) {
-  const [loaded, setLoaded] = useState(false);
-  const src = thumb ?? original;
-  if (!src) return null;
+/** A failed thumbnail gets one more try by itself after this long. */
+const AUTO_RETRY_MS = 2000;
+/** Loads quicker than this need no indicator (it would only flash). */
+const PILL_AFTER_MS = 300;
+/** Results of image loads are collected this long, so the grid isn't redrawn for every photo. */
+const SETTLE_BATCH_MS = 100;
+/** The first screen still isn't there after this long: say it's the connection. */
+const SLOW_MS = 6000;
+/** A thumbnail normally exists within minutes; after this, don't wait for it any longer. */
+const THUMB_WAIT_MS = 10 * 60 * 1000;
+
+const GRID = 'grid grid-cols-3 gap-1 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4';
+
+/** Placeholder with the grid's exact shape, while the list of photos loads. */
+export function GridSkeleton({ count = EAGER_COUNT }: { count?: number }) {
+  const { t } = useI18n();
   return (
-    <img
-      src={src}
-      alt=""
-      width={THUMB_SIDE}
-      height={THUMB_SIDE}
-      loading={eager ? 'eager' : 'lazy'}
-      fetchPriority={eager && thumb ? 'high' : thumb ? 'auto' : 'low'}
-      decoding="async"
-      draggable={false}
-      onLoad={() => setLoaded(true)}
-      onError={(e) => {
-        const img = e.currentTarget;
-        if (original && img.src !== original) img.src = original;
-      }}
-      className={cn('h-full w-full object-cover transition duration-300', loaded ? 'opacity-100' : 'opacity-0', className)}
-    />
+    <div role="status">
+      <p className="mb-3 flex items-center gap-2 text-sm text-slate-500">
+        <Loader2 size={16} className="animate-spin" /> {t.photos.loadingGallery}
+      </p>
+      <div className={GRID} aria-hidden>
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} className="aspect-square bg-slate-200 sm:rounded-2xl" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Over the grid (moves nothing) until the first screen of thumbnails is in. */
+function LoadingPill({ done, total }: { done: number; total: number }) {
+  const { t } = useI18n();
+  const [stage, setStage] = useState<'wait' | 'show' | 'slow'>('wait');
+  useEffect(() => {
+    const timers = [setTimeout(() => setStage('show'), PILL_AFTER_MS), setTimeout(() => setStage('slow'), SLOW_MS)];
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  if (stage === 'wait') return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center" role="status">
+      <span className="inline-flex items-center gap-2 rounded-full bg-slate-900/80 px-3 py-1.5 text-xs font-medium text-white shadow">
+        <Loader2 size={13} className="animate-spin" /> {stage === 'slow' ? t.photos.loadingSlow(done, total) : t.photos.loadingFirst(done, total)}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * One grid image on a fixed square tile, so nothing moves. Only thumbnails: the
+ * full photo is fetched when it is opened. A photo that never got a thumbnail
+ * is the one exception, at low priority.
+ */
+function GridImage({
+  thumb,
+  original,
+  preparing,
+  eager,
+  className,
+  onSettled,
+}: {
+  thumb: string | null;
+  original: string | null;
+  /** New photo whose thumbnail is still being made. */
+  preparing: boolean;
+  eager: boolean;
+  className?: string;
+  onSettled: (ok: boolean) => void;
+}) {
+  const { t } = useI18n();
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const src = thumb ?? (preparing ? null : original);
+  if (!src || state === 'error') {
+    return (
+      <span className="flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-center text-[11px] text-slate-500">
+        {state === 'error' ? <ImageOff size={20} /> : <ImageIcon size={20} />}
+        {state === 'error' ? t.photos.tileFailed : t.photos.tilePreparing}
+      </span>
+    );
+  }
+  return (
+    <>
+      {state === 'loading' && <span className="absolute inset-0 bg-slate-200" aria-hidden />}
+      <img
+        key={attempt}
+        src={src}
+        alt=""
+        width={THUMB_SIDE}
+        height={THUMB_SIDE}
+        loading={eager ? 'eager' : 'lazy'}
+        fetchPriority={eager && thumb ? 'high' : thumb ? 'auto' : 'low'}
+        decoding="async"
+        draggable={false}
+        onLoad={() => {
+          setState('ready');
+          onSettled(true);
+        }}
+        onError={() => {
+          if (attempt === 0) timer.current = setTimeout(() => setAttempt(1), AUTO_RETRY_MS);
+          else {
+            setState('error');
+            onSettled(false);
+          }
+        }}
+        className={cn('relative h-full w-full object-cover transition duration-150', state === 'ready' ? 'opacity-100' : 'opacity-0', className)}
+      />
+    </>
   );
 }
 
@@ -64,13 +149,67 @@ export default function PhotoGrid<P extends Photo>({
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
   const longPressed = useRef(false);
 
+  const [openedAt] = useState(() => Date.now());
+  // By image, not photo: a photo that gets its thumbnail later loads again.
+  const [settled, setSettled] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [retries, setRetries] = useState<ReadonlyMap<string, number>>(new Map());
+  const batch = useRef(new Map<string, boolean>());
+  const batchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => {
+    clearTimeout(batchTimer.current);
+    batchTimer.current = undefined;
+  }, []);
+  const settle = (id: string, ok: boolean, index: number) => {
+    // Success further down changes nothing on screen, unless it had failed before.
+    if (ok && index >= EAGER_COUNT && settled.get(id) !== false && !batch.current.has(id)) return;
+    batch.current.set(id, ok);
+    batchTimer.current ??= setTimeout(() => {
+      batchTimer.current = undefined;
+      const results = batch.current;
+      batch.current = new Map();
+      setSettled((prev) => new Map([...prev, ...results]));
+    }, SETTLE_BATCH_MS);
+  };
+  const isPreparing = (p: P) => !p.thumb_key && p.face_status === 'pending' && openedAt - Date.parse(p.created_at) < THUMB_WAIT_MS;
+
+  const first = photos.slice(0, EAGER_COUNT).filter((p) => !isPreparing(p));
+  const firstDone = first.filter((p) => settled.has(p.id)).length;
+  const failed = photos.filter((p) => settled.get(p.id) === false);
+
+  const retryFailed = () => {
+    setRetries((prev) => new Map([...prev, ...failed.map((p) => [p.id, (prev.get(p.id) ?? 0) + 1] as const)]));
+    setSettled((prev) => new Map([...prev].filter(([, ok]) => ok)));
+  };
+  const anyFailed = failed.length > 0;
+  const latestRetry = useRef(retryFailed);
+  useEffect(() => {
+    latestRetry.current = retryFailed;
+  });
+  useEffect(() => {
+    if (!anyFailed) return;
+    const onOnline = () => latestRetry.current();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [anyFailed]);
+
   const cancelPress = () => {
     if (press.current) clearTimeout(press.current.timer);
     press.current = null;
   };
 
   return (
-    <div className="grid grid-cols-3 gap-1 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+    <div>
+    {anyFailed && (
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900" role="alert">
+        {t.photos.tilesFailed(failed.length)}
+        <Button variant="secondary" className="min-h-11" onClick={retryFailed}>
+          <RefreshCw size={15} /> {t.common.retry}
+        </Button>
+      </div>
+    )}
+    <div className="relative">
+    {firstDone < first.length && <LoadingPill done={firstDone} total={first.length} />}
+    <div className={GRID}>
       {photos.map((photo, i) => {
         const thumb = r2PublicUrl(photo.thumb_key);
         const original = r2PublicUrl(photo.storage_key);
@@ -118,9 +257,12 @@ export default function PhotoGrid<P extends Photo>({
             )}
           >
             <GridImage
-              key={photo.id}
+              // Starts over when the thumbnail arrives, or when a failed one is retried.
+              key={`${photo.thumb_key ?? ''}:${retries.get(photo.id) ?? 0}`}
               thumb={thumb}
               original={original}
+              preparing={isPreparing(photo)}
+              onSettled={(ok) => settle(photo.id, ok, i)}
               eager={i < EAGER_COUNT}
               className={isSelected ? 'scale-90 rounded-lg' : 'group-hover:scale-105'}
             />
@@ -159,6 +301,8 @@ export default function PhotoGrid<P extends Photo>({
           </button>
         );
       })}
+    </div>
+    </div>
     </div>
   );
 }

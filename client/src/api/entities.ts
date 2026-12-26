@@ -133,7 +133,8 @@ export const Group = {
             member_count: embeddedCount(group_members),
             photo_count: embeddedCount(photos),
             my_role: row.role as MemberRole,
-            cover_keys: (cover ?? []).map((c) => c.thumb_key ?? c.storage_key),
+            // Thumbnails only: full photos would make the list of events heavy.
+            cover_keys: (cover ?? []).flatMap((c) => (c.thumb_key ? [c.thumb_key] : [])),
           };
         })
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -477,6 +478,15 @@ export const Photo = {
       if (error) throw error;
       return data as PhotoRow;
     }, 'Could not save the photo');
+  },
+
+  /** The photo stored under this key, or null: how an interrupted upload learns whether it was saved. */
+  findByKey(storageKey: string): Promise<Result<PhotoRow | null>> {
+    return attempt(async () => {
+      const { data, error } = await supabase.from('photos').select(PHOTO_COLUMNS).eq('storage_key', storageKey).maybeSingle();
+      if (error) throw error;
+      return (data as PhotoRow | null) ?? null;
+    }, 'Could not check the photo');
   },
 
   /** Deletes the row (RLS: uploader or admin) and its R2 object, via the edge function. */

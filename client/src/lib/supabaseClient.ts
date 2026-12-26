@@ -9,10 +9,35 @@ function requireEnv(name: keyof ImportMetaEnv): string {
   return value;
 }
 
+/** Reads that get no answer are dropped after this long. */
+const READ_TIMEOUT_MS = 20_000;
+
+/**
+ * Reads that hang are cancelled, not just ignored: a stuck request keeps its
+ * connection busy, and a few of them would block the retry as well.
+ * Writes are left alone (cancelling one doesn't tell us whether it happened).
+ */
+const fetchWithTimeout: typeof fetch = async (input, init) => {
+  const url = input instanceof Request ? input.url : String(input);
+  if ((init?.method ?? 'GET') !== 'GET' || !url.includes('/rest/v1/')) return fetch(input, init);
+  const abort = new AbortController();
+  const stop = () => abort.abort();
+  if (init?.signal?.aborted) stop();
+  init?.signal?.addEventListener('abort', stop);
+  const timer = setTimeout(stop, READ_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: abort.signal });
+  } finally {
+    clearTimeout(timer);
+    init?.signal?.removeEventListener('abort', stop);
+  }
+};
+
 export const supabase = createClient(
   requireEnv('VITE_SUPABASE_URL'),
   requireEnv('VITE_SUPABASE_ANON_KEY'),
   {
+    global: { fetch: fetchWithTimeout },
     auth: {
       persistSession: true,
       autoRefreshToken: true,

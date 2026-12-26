@@ -12,6 +12,7 @@ import SaveAccount from '@/components/SaveAccount';
 import { useSignOut } from '@/components/SignOutDialog';
 import PasswordStrength from '@/components/PasswordStrength';
 import { signInWithGoogle } from '@/lib/oauth';
+import { afterSignUp } from '@/lib/signupPath';
 import { Button, ErrorBanner, Field, Input, PasswordInput, focusFirstInvalid } from '@/components/ui';
 import { hasErrors, isEmail, MIN_PASSWORD, type FieldErrors } from '@/lib/validate';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -47,6 +48,8 @@ export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
+  // The optional selfie step, or straight back to the invite they came from.
+  const next = afterSignUp(from);
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirm: '' });
   const [agreed, setAgreed] = useState(false);
   type Key = keyof typeof form | 'agreed';
@@ -61,7 +64,7 @@ export default function Register() {
   useEffect(() => clearAuthError, [clearAuthError]);
 
   if (isGuest) return <GuestRegister />;
-  if (isAuthenticated && !confirmSent) return <Navigate to={from || '/profile?welcome=1'} replace />;
+  if (isAuthenticated && !confirmSent) return <Navigate to={next} replace />;
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     clearAuthError();
@@ -71,7 +74,7 @@ export default function Register() {
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const next: FieldErrors<Key> = {
+    const invalid: FieldErrors<Key> = {
       fullName: form.fullName.trim() ? undefined : t.forms.nameRequired,
       email: !form.email.trim() ? t.forms.emailRequired : isEmail(form.email) ? undefined : t.forms.emailInvalid,
       password: !form.password
@@ -86,8 +89,8 @@ export default function Register() {
           : undefined,
       agreed: agreed ? undefined : t.legal.mustAgree,
     };
-    setErrors(next);
-    if (hasErrors(next)) return focusFirstInvalid(formRef.current);
+    setErrors(invalid);
+    if (hasErrors(invalid)) return focusFirstInvalid(formRef.current);
     setSubmitting(true);
     const res = await signUp({
       email: form.email,
@@ -95,13 +98,13 @@ export default function Register() {
       fullName: form.fullName,
       captchaToken: captcha.token,
       acceptedLegalVersion: LEGAL_VERSION,
+      returnTo: next,
     });
     captcha.reset();
     setSubmitting(false);
     if (res.error) return;
     if (res.data.needsConfirmation) setConfirmSent(true);
-    // New users go to their profile to set up face recognition (or back to an invite link).
-    else navigate(from || '/profile?welcome=1', { replace: true });
+    else navigate(next, { replace: true });
   };
 
   if (confirmSent) {
@@ -170,8 +173,7 @@ export default function Register() {
         onClick={() => {
           setGoogleError(null);
           setGoogleBusy(true);
-          // New Google users land on their profile to set up face recognition (or back on the invite).
-          void signInWithGoogle(from || '/profile?welcome=1').then((res) => {
+          void signInWithGoogle(next).then((res) => {
             setGoogleBusy(false);
             if (res.error) setGoogleError(res.error.message);
           });

@@ -111,6 +111,13 @@ export default function Groups() {
       ) : !groups.data?.length ? (
         <EmptyState icon={<Users size={40} />} title={t.groups.emptyTitle}>
           {isGuest ? t.guestLimits.groupsEmpty : t.groups.emptyBody}
+          {!isGuest && (
+            <div className="mt-4">
+              <Button onClick={() => setParams({ create: '1' })}>
+                <Plus size={16} /> {t.groups.new}
+              </Button>
+            </div>
+          )}
         </EmptyState>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -160,7 +167,8 @@ export default function Groups() {
           onSubmit={async (v) => {
             const res = await Group.create(v);
             if (res.error) return res.error;
-            navigate(`/groups/${res.data.id}?tab=invite`, { replace: true });
+            // The photos tab, where the guide leads on: upload, then share.
+            navigate(`/groups/${res.data.id}`, { replace: true });
             return null;
           }}
         />

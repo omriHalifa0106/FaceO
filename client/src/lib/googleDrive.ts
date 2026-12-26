@@ -7,7 +7,7 @@
 // to the Drive API only, so the worst misuse is spending its free quota.
 //
 // Files are listed first (metadata only) and each one is downloaded only when
-// its upload starts (see lib/storage.ts UploadSource), so a 500-photo folder
+// its upload starts (see lib/uploadQueue.ts), so a 500-photo folder
 // never sits in memory at once.
 
 import { ACCEPTED_IMAGE_TYPES, MAX_PHOTO_BYTES, type UploadSource } from '@/lib/storage';
@@ -233,7 +233,8 @@ export function driveUploadSources(images: DriveImage[]): UploadSource[] {
     name: img.folder ? `${img.folder}/${img.name}` : img.name,
     type: img.mimeType,
     size: img.size,
+    lastModified: 0,
     sourceRef: driveSourceRef(img.id),
-    load: (signal) => downloadDriveFile(img, signal),
+    drive: img,
   }));
 }

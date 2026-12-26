@@ -19,7 +19,6 @@ export default function Profile() {
   // Guests (no account) have no e-mail or password, and can't upload an avatar.
   const { t, lang, setLang } = useI18n();
   const [params] = useSearchParams();
-  const welcome = params.get('welcome') === '1';
   // Back from saving a guest account (e-mail link or Google).
   const saved = params.get('saved') === '1';
 
@@ -102,10 +101,6 @@ export default function Profile() {
           {t.saveAccount.done}
           {needsPassword && <> {t.saveAccount.setPasswordHint}</>}
         </SuccessBanner>
-      )}
-
-      {welcome && !profile?.face_enrolled_at && (
-        <SuccessBanner>{t.profile.welcome}</SuccessBanner>
       )}
 
       <Card>

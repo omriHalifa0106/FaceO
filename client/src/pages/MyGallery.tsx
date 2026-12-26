@@ -7,7 +7,8 @@ import { useAsync } from '@/hooks/useAsync';
 import { resolveMyGuestTags } from '@/lib/guestResolution';
 import { useAuth } from '@/context/AuthContext';
 import { usePaged } from '@/hooks/usePaged';
-import PhotoGrid from '@/components/PhotoGrid';
+import { PhotoPreview } from '@/components/FullPhoto';
+import PhotoGrid, { GridSkeleton } from '@/components/PhotoGrid';
 import DownloadPhotosButton from '@/components/DownloadPhotosButton';
 import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
@@ -16,10 +17,8 @@ import GuestAccountHint from '@/components/GuestAccountHint';
 import { useSelection } from '@/hooks/useSelection';
 import { useStoredFlag } from '@/hooks/useStoredFlag';
 import { collectAllPages } from '@/lib/download';
-import { Button, EmptyState, ErrorBanner, PageHeader, Spinner, SuccessBanner, cn } from '@/components/ui';
-import { r2PublicUrl } from '@/lib/supabaseClient';
+import { Button, EmptyState, ErrorBanner, PageHeader, SuccessBanner, cn } from '@/components/ui';
 import type { AppError } from '@/lib/result';
-import { useBackHandler } from '@/hooks/useBackHandler';
 import { useI18n } from '@/i18n/I18nProvider';
 
 const PAGE_SIZE = 60;
@@ -47,8 +46,7 @@ export default function MyGallery() {
     void mineCount.reload();
     void maybeCount.reload();
   };
-  const [preview, setPreview] = useState<string | null>(null);
-  useBackHandler(!!preview, () => setPreview(null));
+  const [preview, setPreview] = useState<PhotoWithGroup | null>(null);
   const selection = useSelection<PhotoWithGroup>();
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -163,13 +161,13 @@ export default function MyGallery() {
           ))}
         </div>
       )}
-      <ErrorBanner error={error || list.error} />
+      <ErrorBanner error={error || list.error} onRetry={!error && list.error ? () => void list.reload() : undefined} />
       {message && <div className="mb-4"><SuccessBanner>{message}</SuccessBanner></div>}
 
-      {list.loading ? (
-        <Spinner />
+      {list.loading && photos.length === 0 ? (
+        <GridSkeleton />
       ) : photos.length === 0 ? (
-        profile?.face_enrolled_at && (
+        profile?.face_enrolled_at && !list.error && (
           <EmptyState icon={<Images size={40} />} title={t.gallery.emptyTitle}>
             {t.gallery.emptyBody}
           </EmptyState>
@@ -179,10 +177,10 @@ export default function MyGallery() {
           <PhotoGrid
             photos={photos}
             caption={(p) => p.group?.name ?? null}
-            onOpen={(p) => setPreview(r2PublicUrl(p.storage_key))}
+            onOpen={(p) => setPreview(p)}
             selection={selection}
           />
-          <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={() => void list.loadMore()} />
+          <LoadMore hasMore={list.hasMore} loading={list.loadingMore} error={list.moreError} onLoad={() => void list.loadMore()} />
         </>
       )}
 
@@ -191,11 +189,7 @@ export default function MyGallery() {
 
       <SelectionBar selection={selection} visible={photos} zipName={t.download.zipSelected} />
 
-      {preview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setPreview(null)}>
-          <img src={preview} alt="" className="max-h-full max-w-full rounded-xl" />
-        </div>
-      )}
+      {preview && <PhotoPreview photo={preview} onClose={() => setPreview(null)} />}
     </div>
   );
 }

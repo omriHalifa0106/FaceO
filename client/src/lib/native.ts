@@ -8,9 +8,9 @@
 //    (dialog, viewer, selection, drawer) before leaving the page or the app.
 
 import { Capacitor } from '@capacitor/core';
-import { attempt, type Result } from '@/lib/result';
+import { attempt, toAppError, type AppError, type Result } from '@/lib/result';
 import { r2PublicUrl } from '@/lib/supabaseClient';
-import type { DownloadablePhoto, DownloadProgress } from '@/lib/download';
+import type { DownloadablePhoto } from '@/lib/download';
 
 export const isNativeApp = Capacitor.isNativePlatform();
 
@@ -42,43 +42,48 @@ function ensureAlbum(): Promise<string | undefined> {
   return albumId;
 }
 
-/** Save originals into the phone's gallery. Failed photos are skipped and counted. */
-export function saveToGallery(
+/**
+ * Save originals into the phone's gallery. Never throws: photos that failed are
+ * returned, with the first error (code 'accessDenied' = no permission).
+ */
+export async function saveToGallery(
   photos: DownloadablePhoto[],
-  opts: { onProgress?: (p: DownloadProgress) => void; signal?: AbortSignal } = {},
-): Promise<Result<DownloadProgress>> {
-  return attempt(async () => {
+  opts: { onProgress?: (done: number) => void; signal?: AbortSignal } = {},
+): Promise<{ saved: number; failed: DownloadablePhoto[]; error: AppError | null }> {
+  let saved = 0;
+  let next = 0;
+  let error: AppError | null = null;
+  const failed: DownloadablePhoto[] = [];
+  try {
     const { Media } = await import('@capacitor-community/media');
     const album = await ensureAlbum();
-    const progress: DownloadProgress = { done: 0, failed: 0, total: photos.length };
-    const report = () => opts.onProgress?.({ ...progress });
-    let next = 0;
-    report();
-    await Promise.all(
-      Array.from({ length: Math.min(SAVE_CONCURRENCY, photos.length) }, async () => {
-        while (next < photos.length && !opts.signal?.aborted) {
-          const photo = photos[next++];
-          const url = r2PublicUrl(photo.storage_key);
-          try {
-            if (!url) throw new Error('Photo has no storage key');
-            await Media.savePhoto({
-              path: url,
-              albumIdentifier: album,
-              fileName: `FaceO_${(photo.taken_at ?? photo.created_at).slice(0, 10)}_${photo.id.slice(0, 8)}`,
-            });
-            progress.done++;
-          } catch (err) {
-            if (import.meta.env.DEV) console.warn('[gallery] save failed', err);
-            progress.failed++;
-          }
-          report();
+    const worker = async () => {
+      // Without permission every photo would fail (and might ask again).
+      while (next < photos.length && !opts.signal?.aborted && error?.code !== 'accessDenied') {
+        const photo = photos[next++];
+        const url = r2PublicUrl(photo.storage_key);
+        try {
+          if (!url) throw new Error('Photo has no storage key');
+          await Media.savePhoto({
+            path: url,
+            albumIdentifier: album,
+            fileName: `FaceO_${(photo.taken_at ?? photo.created_at).slice(0, 10)}_${photo.id.slice(0, 8)}`,
+          });
+          saved++;
+          opts.onProgress?.(saved);
+        } catch (err) {
+          if (import.meta.env.DEV) console.warn('[gallery] save failed', err);
+          failed.push(photo);
+          const appError = toAppError(err);
+          if (!error || appError.code === 'accessDenied') error = appError;
         }
-      }),
-    );
-    if (opts.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    if (progress.done === 0 && progress.total > 0) throw new Error('None of the photos could be saved');
-    return progress;
-  }, 'Could not save to the gallery');
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(SAVE_CONCURRENCY, photos.length) }, worker));
+  } catch (err) {
+    error = toAppError(err, 'Could not save to the gallery');
+  }
+  return { saved, failed: [...failed, ...photos.slice(next)], error };
 }
 
 /** Save one generated image (data: URL, e.g. a QR code) to the gallery. */

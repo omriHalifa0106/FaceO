@@ -9,7 +9,8 @@ import { useWaitingPhotos } from '@/hooks/useWaitingPhotos';
 import { usePaged } from '@/hooks/usePaged';
 import { useGroupData } from '@/hooks/useGroupData';
 import { useAuth } from '@/context/AuthContext';
-import PhotoGrid from '@/components/PhotoGrid';
+import PhotoGrid, { GridSkeleton } from '@/components/PhotoGrid';
+import UploadWatcher from '@/components/UploadWatcher';
 import PhotoViewer from '@/components/PhotoViewer';
 import UploadPanel from '@/components/UploadPanel';
 import FaceThumb from '@/components/FaceThumb';
@@ -17,6 +18,7 @@ import DownloadPhotosButton from '@/components/DownloadPhotosButton';
 import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
 import PossibleMatches from '@/components/PossibleMatches';
+import EventGuide from '@/components/EventGuide';
 import GuestAccountHint from '@/components/GuestAccountHint';
 import GuestLimits from '@/components/GuestLimits';
 import InviteQr from '@/components/InviteQr';
@@ -27,6 +29,7 @@ import { useSelection } from '@/hooks/useSelection';
 import { useStoredFlag } from '@/hooks/useStoredFlag';
 import { getActivity, markGroupSeen } from '@/lib/activity';
 import { collectAllPages } from '@/lib/download';
+import { GROUP_PAGE_SIZE as PAGE_SIZE, HIDE_SIMILAR_KEY, primeGroupPhotos, takePrimed } from '@/lib/firstPage';
 import { GroupForm } from '@/pages/Groups';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorBanner, Modal, PageHeader, Spinner, SuccessBanner, cn, formatDate } from '@/components/ui';
 import type { AppError } from '@/lib/result';
@@ -34,7 +37,6 @@ import { useI18n } from '@/i18n/I18nProvider';
 import type { GroupPerson, MemberRole, Photo as PhotoRow, PhotoFilter, UUID } from '@/types';
 import { memberName } from '@/lib/people';
 
-const PAGE_SIZE = 60;
 const TABS = [
   { id: 'photos', icon: Images },
   { id: 'people', icon: UserCircle },
@@ -52,23 +54,27 @@ export default function GroupDetails() {
   // Set by the join page after a quick selfie: how many photos were linked.
   const linkedPhotos = (useLocation().state as { linkedPhotos?: number } | null)?.linkedPhotos;
   const [params, setParams] = useSearchParams();
+  // Ask for the photos now, not after the event itself has loaded.
+  useEffect(() => void primeGroupPhotos(groupId), [groupId]);
   const { group, members, guests, viewerContext, isAdmin } = useGroupData(groupId);
   // Guests (no account) see the photos only: no people, members, invite or settings.
   const isGuest = viewerContext?.isGuest ?? false;
   const tab = isGuest ? 'photos' : (params.get('tab') as TabId) || 'photos';
   const { t } = useI18n();
+  const [shared, setShared] = useStoredFlag('faceo.eventShared', groupId);
+  const [guideHidden, setGuideHidden] = useStoredFlag('faceo.eventGuideHidden', groupId);
   const back = (
     <Link to="/groups" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-teal-700">
       <ArrowLeft size={16} className="rtl:-scale-x-100" /> {t.groups.backToGroups}
     </Link>
   );
 
-  if (group.loading && !group.data) return <Spinner />;
+  if (group.loading && !group.data) return <Spinner label={t.groups.loadingOne} />;
   if (group.error || !group.data) {
     return (
       <div className="space-y-4">
         {back}
-        <ErrorBanner error={group.error ?? t.groups.notFound} />
+        <ErrorBanner error={group.error ?? t.groups.notFound} onRetry={() => void group.reload()} />
       </div>
     );
   }
@@ -124,12 +130,21 @@ export default function GroupDetails() {
         ))}
       </div>
 
+      {tab === 'photos' && g.my_role === 'owner' && !guideHidden && !(g.photo_count > 0 && (shared || g.member_count > 1)) && (
+        <EventGuide
+          hasPhotos={g.photo_count > 0}
+          shared={shared || g.member_count > 1}
+          onUpload={() => setParams({ tab: 'photos', upload: '1' })}
+          onShare={() => setParams({ tab: 'invite' })}
+          onDismiss={() => setGuideHidden(true)}
+        />
+      )}
       {tab === 'photos' && viewerContext && <PhotosTab groupId={groupId} groupName={g.name} context={viewerContext} onChanged={refreshCounts} />}
       {tab === 'people' && <PeopleTab groupId={groupId} />}
       {tab === 'members' && (
         <MembersTab groupId={groupId} myRole={g.my_role} members={members.data ?? []} error={members.error} onChanged={() => { void members.reload(); void group.reload(); }} />
       )}
-      {tab === 'invite' && <InviteTab groupId={groupId} groupName={g.name} token={g.invite_token} isAdmin={isAdmin} onReset={() => void group.reload()} />}
+      {tab === 'invite' && <InviteTab groupId={groupId} groupName={g.name} token={g.invite_token} isAdmin={isAdmin} onReset={() => void group.reload()} onShared={() => setShared(true)} />}
       {tab === 'settings' && isAdmin && <SettingsTab groupId={groupId} myRole={g.my_role} initial={g} onSaved={() => void group.reload()} />}
     </div>
   );
@@ -154,7 +169,7 @@ function PhotosTab({
     selection.clear();
     setFilterState(f);
   };
-  const [hideSimilarPref, setHideSimilar] = useStoredFlag('faceo.hideSimilar', user?.id);
+  const [hideSimilarPref, setHideSimilar] = useStoredFlag(HIDE_SIMILAR_KEY, user?.id);
   const canDedupe = DEDUPABLE_FILTERS.includes(filter);
   const hideSimilar = hideSimilarPref && canDedupe;
   // Say what the switch did: "N similar shots hidden", or that none were found.
@@ -163,13 +178,20 @@ function PhotosTab({
     [groupId, filter, hideSimilar],
   );
   const list = usePaged<PhotoRow>(
-    (page) => Photo.listByGroup(groupId, filter, page, { hideSimilar }),
+    async (page) => {
+      const early = filter === 'all' && !page.offset && user ? await takePrimed(user.id, groupId, hideSimilar) : null;
+      // Also when it failed: asking again right away would only hide the error for longer.
+      return early ?? Photo.listByGroup(groupId, filter, page, { hideSimilar });
+    },
     [groupId, filter, hideSimilar],
     PAGE_SIZE,
   );
   const photos = list.items;
   const [viewIndex, setViewIndex] = useState<number | null>(null);
-  const [uploadOpen, setUploadOpen] = useState(false);
+  // ?upload=1 opens the upload dialog (the upload strip and other pages link to it).
+  const [params, setParams] = useSearchParams();
+  const uploadOpen = params.get('upload') === '1' && !context.isGuest;
+  const setUploadOpen = (open: boolean) => setParams(open ? { tab: 'photos', upload: '1' } : { tab: 'photos' }, { replace: true });
   const [retrying, setRetrying] = useState(false);
   const [scanError, setScanError] = useState<AppError | null>(null);
   const { t } = useI18n();
@@ -191,6 +213,12 @@ function PhotosTab({
     });
   });
   const waitingCount = waiting.pending.length;
+  // A thumbnail can be ready before the faces are: show it as soon as a poll sees it.
+  const waitingRows = waiting.pending;
+  useEffect(() => {
+    const ready = new Map(waitingRows.filter((p) => p.thumb_key).map((p) => [p.id, p]));
+    if (ready.size) replaceWhere((p) => (p.thumb_key ? undefined : ready.get(p.id)));
+  }, [waitingRows, replaceWhere]);
   const wasWaiting = useRef(false);
   useEffect(() => {
     if (wasWaiting.current && waitingCount === 0) {
@@ -205,6 +233,14 @@ function PhotosTab({
     void list.reload();
     void waiting.reload();
     onChanged();
+  };
+
+  // The upload keeps running with the dialog closed: show photos as they arrive
+  // (only near the top; replacing a long scrolled list would make it jump).
+  const onUploadProgress = () => {
+    if (photos.length > PAGE_SIZE) return;
+    void list.reload();
+    void waiting.reload();
   };
 
   const retryFailed = async () => {
@@ -312,9 +348,10 @@ function PhotosTab({
       )}
       <ErrorBanner error={scanError || list.error} onRetry={list.error ? () => void list.reload() : undefined} />
 
+      <UploadWatcher groupId={groupId} onProgress={onUploadProgress} onFinished={refresh} />
       {list.loading && photos.length === 0 ? (
-        <Spinner />
-      ) : photos.length === 0 ? (
+        <GridSkeleton />
+      ) : photos.length === 0 ? list.error ? null : (
         <EmptyState icon={<Images size={40} />} title={t.photos.emptyTitle[filter]}>
           {filter === 'mine' || filter === 'with_others'
             ? profile?.face_enrolled_at
@@ -331,7 +368,7 @@ function PhotosTab({
       ) : (
         <>
           <PhotoGrid photos={photos} onOpen={(_, i) => setViewIndex(i)} selection={selection} />
-          <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={() => void list.loadMore()} />
+          <LoadMore hasMore={list.hasMore} loading={list.loadingMore} error={list.moreError} onLoad={() => void list.loadMore()} />
         </>
       )}
 
@@ -358,11 +395,8 @@ function PhotosTab({
       <Modal open={uploadOpen} onClose={() => setUploadOpen(false)} title={t.photos.uploadTitle}>
         <UploadPanel
           groupId={groupId}
-          onUploaded={({ failed }) => {
-            refresh();
-            // Keep the dialog open only when something needs the user's attention.
-            if (failed === 0) setUploadOpen(false);
-          }}
+          // Keep the dialog open only when something needs the user's attention.
+          onUploaded={({ failed }) => failed === 0 && setUploadOpen(false)}
         />
       </Modal>
     </div>
@@ -514,12 +548,15 @@ function InviteTab({
   token,
   isAdmin,
   onReset,
+  onShared,
 }: {
   groupId: UUID;
   groupName: string;
   token: string;
   isAdmin: boolean;
   onReset: () => void;
+  /** The link was copied or sent, or the QR was shown. */
+  onShared: () => void;
 }) {
   const url = Group.inviteUrl(token);
   const { t } = useI18n();
@@ -532,6 +569,7 @@ function InviteTab({
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      onShared();
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setError({ message: t.invite.copyFailed, code: null });
@@ -559,7 +597,10 @@ function InviteTab({
             key={m}
             role="tab"
             aria-selected={mode === m}
-            onClick={() => setMode(m)}
+            onClick={() => {
+              setMode(m);
+              if (m === 'qr') onShared();
+            }}
             className={cn(
               'flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium transition',
               mode === m ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-900',
@@ -583,12 +624,13 @@ function InviteTab({
             href={`https://wa.me/?text=${encodeURIComponent(t.invite.whatsappText(groupName, url))}`}
             target="_blank"
             rel="noreferrer"
+            onClick={onShared}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1ebe5b]"
           >
             <MessageCircle size={16} /> {t.invite.whatsapp}
           </a>
           {'share' in navigator && (
-            <Button variant="secondary" onClick={() => void navigator.share({ title: t.invite.shareTitle, url }).catch(() => {})}>
+            <Button variant="secondary" onClick={() => void navigator.share({ title: t.invite.shareTitle, url }).then(onShared).catch(() => {})}>
               <Share2 size={16} /> {t.invite.share}
             </Button>
           )}

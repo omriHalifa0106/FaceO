@@ -7,6 +7,7 @@ import { Check, Search, X } from 'lucide-react';
 import { PossibleMatches as Api, Tag as TagApi } from '@/api/entities';
 import { useAuth } from '@/context/AuthContext';
 import { useBackHandler } from '@/hooks/useBackHandler';
+import FullPhoto from '@/components/FullPhoto';
 import FaceThumb from '@/components/FaceThumb';
 import { Card, ErrorBanner, Spinner, SuccessBanner, cn } from '@/components/ui';
 import { r2PublicUrl } from '@/lib/supabaseClient';
@@ -172,14 +173,13 @@ export default function PossibleMatches({
 
       {preview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" onClick={() => setPreview(null)}>
-          <div className="relative inline-block max-h-full max-w-full">
-            <img src={r2PublicUrl(preview.storage_key) ?? ''} alt="" className="block max-h-[85vh] max-w-full rounded-xl" />
+          <FullPhoto url={r2PublicUrl(preview.storage_key) ?? ''} thumbUrl={r2PublicUrl(preview.thumb_key)} maxVh={85}>
             {/* Which face we mean */}
             <div
               className="absolute rounded-md border-2 border-amber-300 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]"
               style={{ left: `${preview.box.x * 100}%`, top: `${preview.box.y * 100}%`, width: `${preview.box.w * 100}%`, height: `${preview.box.h * 100}%` }}
             />
-          </div>
+          </FullPhoto>
         </div>
       )}
     </Card>
