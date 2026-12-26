@@ -21,6 +21,8 @@ const THUMB_SIDE = 480;
 
 /** A failed thumbnail gets one more try by itself after this long. */
 const AUTO_RETRY_MS = 2000;
+/** A first-screen thumbnail (~40 KB) with no answer for this long counts as failed. */
+const THUMB_STALL_MS = 20_000;
 /** Loads quicker than this need no indicator (it would only flash). */
 const PILL_AFTER_MS = 300;
 /** Results of image loads are collected this long, so the grid isn't redrawn for every photo. */
@@ -94,6 +96,26 @@ function GridImage({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  const fail = () => {
+    if (attempt === 0) timer.current = setTimeout(() => setAttempt(1), AUTO_RETRY_MS);
+    else {
+      setState('error');
+      onSettled(false);
+    }
+  };
+  // The browser waits for a hung image without ever reporting an error. Only
+  // for the first screen: a lazy one may simply not have been asked for yet.
+  const watched = eager && !!thumb && state === 'loading';
+  const latestFail = useRef(fail);
+  useEffect(() => {
+    latestFail.current = fail;
+  });
+  useEffect(() => {
+    if (!watched) return;
+    const stall = setTimeout(() => latestFail.current(), THUMB_STALL_MS);
+    return () => clearTimeout(stall);
+  }, [watched, attempt]);
+
   const src = thumb ?? (preparing ? null : original);
   if (!src || state === 'error') {
     return (
@@ -117,16 +139,11 @@ function GridImage({
         decoding="async"
         draggable={false}
         onLoad={() => {
+          clearTimeout(timer.current); // it was only late
           setState('ready');
           onSettled(true);
         }}
-        onError={() => {
-          if (attempt === 0) timer.current = setTimeout(() => setAttempt(1), AUTO_RETRY_MS);
-          else {
-            setState('error');
-            onSettled(false);
-          }
-        }}
+        onError={fail}
         className={cn('relative h-full w-full object-cover transition duration-150', state === 'ready' ? 'opacity-100' : 'opacity-0', className)}
       />
     </>
@@ -155,20 +172,28 @@ export default function PhotoGrid<P extends Photo>({
   const [retries, setRetries] = useState<ReadonlyMap<string, number>>(new Map());
   const batch = useRef(new Map<string, boolean>());
   const batchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => {
-    clearTimeout(batchTimer.current);
-    batchTimer.current = undefined;
-  }, []);
-  const settle = (id: string, ok: boolean, index: number) => {
-    // Success further down changes nothing on screen, unless it had failed before.
-    if (ok && index >= EAGER_COUNT && settled.get(id) !== false && !batch.current.has(id)) return;
-    batch.current.set(id, ok);
+  const flushSoon = () => {
     batchTimer.current ??= setTimeout(() => {
       batchTimer.current = undefined;
       const results = batch.current;
       batch.current = new Map();
       setSettled((prev) => new Map([...prev, ...results]));
     }, SETTLE_BATCH_MS);
+  };
+  useEffect(() => {
+    // Cached images can load before this runs, and StrictMode runs the cleanup
+    // below once right after mounting: whatever was collected must still be sent.
+    if (batch.current.size) flushSoon();
+    return () => {
+      clearTimeout(batchTimer.current);
+      batchTimer.current = undefined;
+    };
+  }, []);
+  const settle = (id: string, ok: boolean, index: number) => {
+    // Success further down changes nothing on screen, unless it had failed before.
+    if (ok && index >= EAGER_COUNT && settled.get(id) !== false && !batch.current.has(id)) return;
+    batch.current.set(id, ok);
+    flushSoon();
   };
   const isPreparing = (p: P) => !p.thumb_key && p.face_status === 'pending' && openedAt - Date.parse(p.created_at) < THUMB_WAIT_MS;
 
