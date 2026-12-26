@@ -6,7 +6,7 @@ import { ArrowLeft, Merge, Pencil, Trash2, UserCheck } from 'lucide-react';
 import { EventGuest, Photo } from '@/api/entities';
 import { usePaged } from '@/hooks/usePaged';
 import { useGroupData } from '@/hooks/useGroupData';
-import PhotoGrid from '@/components/PhotoGrid';
+import PhotoGrid, { GridSkeleton } from '@/components/PhotoGrid';
 import PhotoViewer from '@/components/PhotoViewer';
 import SelectionBar from '@/components/SelectionBar';
 import LoadMore from '@/components/LoadMore';
@@ -98,16 +98,16 @@ export default function FolderScreen() {
           )
         }
       />
-      <ErrorBanner error={error || photos.error} />
+      <ErrorBanner error={error || photos.error} onRetry={!error && photos.error ? () => void photos.reload() : undefined} />
 
-      {photos.loading ? (
-        <Spinner />
-      ) : list.length === 0 ? (
+      {photos.loading && list.length === 0 ? (
+        <GridSkeleton />
+      ) : list.length === 0 ? photos.error ? null : (
         <EmptyState title={t.people.noPhotos} />
       ) : (
         <>
           <PhotoGrid photos={list} onOpen={(_, i) => setViewIndex(i)} selection={selection} />
-          <LoadMore hasMore={photos.hasMore} loading={photos.loadingMore} onLoad={() => void photos.loadMore()} />
+          <LoadMore hasMore={photos.hasMore} loading={photos.loadingMore} error={photos.moreError} onLoad={() => void photos.loadMore()} />
         </>
       )}
 

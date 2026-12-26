@@ -1,11 +1,11 @@
-// src/components/DownloadPhotosButton.tsx — download photos as a ZIP, or on phones
-// save them straight to the gallery through the share sheet.
-// Every save step starts from its own tap on purpose: the save dialog and the
-// share sheet both need a fresh user gesture.
-import { Download, Smartphone } from 'lucide-react';
-import { MAX_SHARE_FILES, canSharePhotoFiles, canStreamToDisk, formatBytes, type DownloadablePhoto } from '@/lib/download';
+// src/components/DownloadPhotosButton.tsx — a whole list of photos: as a ZIP, or on
+// phones straight to the gallery. Every step starts from its own tap on purpose:
+// the save dialog and the share sheet both need a fresh user gesture.
+import { Download, ImageDown } from 'lucide-react';
+import { canStreamToDisk, formatBytes, type DownloadablePhoto } from '@/lib/download';
 import { useDownloadDialog } from '@/hooks/useDownloadDialog';
 import { isNativeApp } from '@/lib/native';
+import { savePhotos, savesToPhone } from '@/lib/savePhotos';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button, ErrorBanner, Modal, SuccessBanner } from '@/components/ui';
 import GuestSavePrompt from '@/components/GuestSavePrompt';
@@ -15,7 +15,6 @@ export function DownloadDialog({ dialog }: { dialog: ReturnType<typeof useDownlo
   const { t } = useI18n();
   const { state } = dialog;
   const totalBytes = (photos: DownloadablePhoto[]) => photos.reduce((sum, p) => sum + (Number(p.size_bytes) || 0), 0);
-  const shareable = canSharePhotoFiles();
 
   return (
     <Modal open={state.step !== 'idle' && state.step !== 'listing'} onClose={dialog.close} title={t.download.title}>
@@ -25,50 +24,38 @@ export function DownloadDialog({ dialog }: { dialog: ReturnType<typeof useDownlo
             <p className="text-lg font-semibold text-slate-900">
               {t.download.summary(state.photos.length, formatBytes(totalBytes(state.photos)))}
             </p>
-            {isNativeApp ? (
-              <p className="text-sm text-slate-500">{t.download.galleryNote}</p>
-            ) : shareable && state.photos.length <= MAX_SHARE_FILES ? (
-              <p className="text-sm text-slate-500">{t.download.shareNote}</p>
-            ) : shareable ? (
-              <p className="text-sm text-slate-500">{t.download.tooManyToShare(MAX_SHARE_FILES)}</p>
-            ) : (
-              <p className="text-sm text-slate-500">{canStreamToDisk() ? t.download.streamNote : t.download.memoryNote}</p>
-            )}
-            {isNativeApp ? (
-              <div className="flex flex-col gap-2">
-                <Button className="py-3" onClick={() => void dialog.startGallery(state.photos)}>
-                  <Smartphone size={16} /> {t.download.saveToGallery}
-                </Button>
-                <Button variant="ghost" onClick={dialog.close}>
-                  {t.common.cancel}
-                </Button>
-              </div>
-            ) : (
+            <p className="text-sm text-slate-500">
+              {savesToPhone ? t.download.galleryNote : canStreamToDisk() ? t.download.streamNote : t.download.memoryNote}
+            </p>
             <div className="flex flex-col gap-2 sm:flex-row">
-              {shareable && state.photos.length <= MAX_SHARE_FILES && (
-                <Button className="py-3" onClick={() => void dialog.prepareShare(state.photos)}>
-                  <Smartphone size={16} /> {t.download.saveToPhone}
+              {savesToPhone && (
+                <Button
+                  className="py-3"
+                  onClick={() => {
+                    savePhotos(state.photos); // progress and result: <SaveStatus>
+                    dialog.close();
+                  }}
+                >
+                  <ImageDown size={16} /> {t.save.toGallery}
                 </Button>
               )}
-              <Button
-                className="py-3"
-                variant={shareable && state.photos.length <= MAX_SHARE_FILES ? 'secondary' : 'primary'}
-                onClick={() => void dialog.startZip(state.photos)}
-              >
-                <Download size={16} /> {t.download.start}
-              </Button>
+              {/* The app's WebView can't download files. */}
+              {!isNativeApp && (
+                <Button className="py-3" variant={savesToPhone ? 'secondary' : 'primary'} onClick={() => void dialog.startZip(state.photos)}>
+                  <Download size={16} /> {t.download.start}
+                </Button>
+              )}
               <Button variant="ghost" onClick={dialog.close}>
                 {t.common.cancel}
               </Button>
             </div>
-            )}
           </>
         )}
 
         {state.step === 'downloading' && (
           <>
             <p className="text-sm font-medium text-slate-700">
-              {(state.mode === 'share' ? t.download.preparing : state.mode === 'gallery' ? t.download.saving : t.download.progress)(
+              {t.download.progress(
                 state.progress.done + state.progress.failed,
                 state.progress.total,
               )}
@@ -81,15 +68,6 @@ export function DownloadDialog({ dialog }: { dialog: ReturnType<typeof useDownlo
             </div>
             <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={dialog.abort}>
               {t.common.cancel}
-            </Button>
-          </>
-        )}
-
-        {state.step === 'share-ready' && (
-          <>
-            <p className="text-sm text-slate-600">{t.download.shareReady(state.files.length, state.failed)}</p>
-            <Button className="w-full py-3" onClick={() => void dialog.share(state.files, state.failed)}>
-              <Smartphone size={16} /> {t.download.openShare(state.files.length)}
             </Button>
           </>
         )}

@@ -1,4 +1,4 @@
-// src/lib/download.ts — download original photos (single file or a ZIP).
+// src/lib/download.ts — download original photos (as a ZIP, or as separate files).
 //
 // ZIPs are built in the browser with client-zip (stored, not re-compressed:
 // JPEG/PNG/WebP are already compressed). Where the File System Access API is
@@ -6,7 +6,7 @@
 // photos never sit in memory; elsewhere it is assembled as a Blob first.
 
 import { r2PublicUrl } from '@/lib/supabaseClient';
-import { attempt, type Result } from '@/lib/result';
+import { attempt, toAppError, type AppError, type Result } from '@/lib/result';
 import type { Page } from '@/api/entities';
 import type { Photo } from '@/types';
 
@@ -53,7 +53,7 @@ function fileNameFor(photo: DownloadablePhoto): string {
   return photo.group?.name ? `${sanitize(photo.group.name)}/${name}` : name;
 }
 
-function triggerBrowserDownload(blob: Blob, fileName: string) {
+export function triggerBrowserDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -67,7 +67,12 @@ function triggerBrowserDownload(blob: Blob, fileName: string) {
 async function fetchOriginal(photo: DownloadablePhoto, signal?: AbortSignal): Promise<Response> {
   const url = r2PublicUrl(photo.storage_key);
   if (!url) throw new Error('Photo has no storage key');
-  const res = await fetch(url, { mode: 'cors', credentials: 'omit', signal });
+  const request: RequestInit = { mode: 'cors', credentials: 'omit', signal };
+  const res = await fetch(url, request).catch((err) => {
+    // The copy the browser kept from showing the photo may lack the CORS headers: ask for a new one.
+    if (signal?.aborted || !(err instanceof TypeError)) throw err;
+    return fetch(url, { ...request, cache: 'reload' });
+  });
   if (!res.ok) throw new Error(`Could not download the image (HTTP ${res.status})`);
   // Never put an error page / HTML fallback into the ZIP as if it were a photo.
   const type = res.headers.get('content-type') ?? '';
@@ -176,25 +181,12 @@ export function writePhotosZip(
   }, 'Download failed');
 }
 
-/** Download one original photo. */
-export function downloadSinglePhoto(photo: DownloadablePhoto): Promise<Result<true>> {
-  return attempt(async () => {
-    const res = await fetchOriginal(photo);
-    triggerBrowserDownload(await res.blob(), fileNameFor({ ...photo, group: null }));
-    return true as const;
-  }, 'Download failed');
-}
-
 // -----------------------------------------------------------------------------
-// "Save to phone" (Web Share with files)
+// Photos as separate files (saving to the gallery, see savePhotos.ts)
 // -----------------------------------------------------------------------------
-// On iOS/Android the share sheet offers "Save N images" straight into the
-// photo gallery, which is what people want at an event (a ZIP lands in Files).
-// navigator.share() needs a fresh tap, so files are fetched first
-// (prepareShareFiles) and shared from a second tap (shareFiles).
 
-/** More than this many files at once tends to fail or exhaust memory on phones: use a ZIP. */
-export const MAX_SHARE_FILES = 30;
+/** One photo taking longer than this is stuck, not slow. */
+const FILE_TIMEOUT_MS = 3 * 60_000;
 
 /** Whether this device can share image files (mobile Safari/Chrome, some desktop browsers). */
 export function canSharePhotoFiles(): boolean {
@@ -206,42 +198,52 @@ export function canSharePhotoFiles(): boolean {
   }
 }
 
-/** Download the originals into memory as Files, ready for shareFiles(). Failed photos are skipped. */
-export function prepareShareFiles(
+async function fetchPhotoFile(photo: DownloadablePhoto, signal: AbortSignal): Promise<File> {
+  const abort = new AbortController();
+  const stop = () => abort.abort();
+  if (signal.aborted) stop();
+  signal.addEventListener('abort', stop);
+  const timer = setTimeout(stop, FILE_TIMEOUT_MS);
+  try {
+    const blob = await (await fetchOriginal(photo, abort.signal)).blob();
+    return new File([blob], fileNameFor({ ...photo, group: null }), {
+      type: blob.type.startsWith('image/') ? blob.type : photo.mime_type,
+      lastModified: new Date(photo.taken_at ?? photo.created_at).getTime(),
+    });
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  }
+}
+
+/**
+ * Download originals as Files, a few at a time. `onFile` runs for each one as it
+ * arrives, and its promise holds back further downloads. Never throws: photos
+ * that failed are returned, with the first error.
+ */
+export async function fetchPhotoFiles(
   photos: DownloadablePhoto[],
-  opts: { onProgress?: (p: DownloadProgress) => void; signal?: AbortSignal } = {},
-): Promise<Result<File[]>> {
-  return attempt(async () => {
-    const progress: DownloadProgress = { done: 0, failed: 0, total: photos.length };
-    const report = () => opts.onProgress?.({ ...progress });
-    const files: Array<File | null> = new Array(photos.length).fill(null);
-    let next = 0;
-    report();
-    await Promise.all(
-      Array.from({ length: Math.min(PREFETCH, photos.length) }, async () => {
-        while (next < photos.length) {
-          const i = next++;
-          const photo = photos[i];
-          try {
-            const res = await fetchOriginal(photo, opts.signal);
-            const blob = await res.blob();
-            files[i] = new File([blob], fileNameFor({ ...photo, group: null }), {
-              type: blob.type.startsWith('image/') ? blob.type : photo.mime_type,
-              lastModified: new Date(photo.taken_at ?? photo.created_at).getTime(),
-            });
-            progress.done++;
-          } catch (err) {
-            if (opts.signal?.aborted) throw err;
-            progress.failed++;
-          }
-          report();
+  signal: AbortSignal,
+  onFile: (file: File, index: number) => void | Promise<void>,
+): Promise<{ failed: DownloadablePhoto[]; error: AppError | null }> {
+  const failed: DownloadablePhoto[] = [];
+  let error: AppError | null = null;
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(PREFETCH, photos.length) }, async () => {
+      while (next < photos.length && !signal.aborted) {
+        const i = next++;
+        try {
+          await onFile(await fetchPhotoFile(photos[i], signal), i);
+        } catch (err) {
+          if (signal.aborted) return;
+          failed.push(photos[i]);
+          error ??= toAppError(err);
         }
-      }),
-    );
-    const ready = files.filter((f): f is File => f !== null);
-    if (ready.length === 0) throw new Error('None of the photos could be downloaded (check the R2 bucket CORS policy)');
-    return ready;
-  }, 'Download failed');
+      }
+    }),
+  );
+  return { failed, error };
 }
 
 /** Open the share sheet. Must run straight from a tap. Resolves false if the user dismissed it. */

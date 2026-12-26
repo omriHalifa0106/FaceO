@@ -2,13 +2,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, ChevronRight, Images, Plus, ScanFace, Upload, Users } from 'lucide-react';
-import { Photo } from '@/api/entities';
+import { Group, Photo, type PhotoWithGroup } from '@/api/entities';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/useAsync';
-import PhotoGrid from '@/components/PhotoGrid';
+import { HowItWorks } from '@/components/EventGuide';
+import { PhotoPreview } from '@/components/FullPhoto';
+import PhotoGrid, { GridSkeleton } from '@/components/PhotoGrid';
 import { EmptyState, ErrorBanner, PageHeader, Spinner } from '@/components/ui';
-import { r2PublicUrl } from '@/lib/supabaseClient';
-import { useBackHandler } from '@/hooks/useBackHandler';
 import { useActivity } from '@/hooks/useActivity';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -17,12 +17,15 @@ export default function Home() {
   const { t } = useI18n();
   const recent = useAsync(() => Photo.listRecent(12), []);
   const mine = useAsync(() => Photo.listMine({ limit: 1 }), []);
-  const [preview, setPreview] = useState<string | null>(null);
-  useBackHandler(!!preview, () => setPreview(null));
+  const groups = useAsync(() => Group.list(), []);
+  // Someone new: explain the path instead of showing empty lists.
+  const isNew = groups.data?.length === 0;
+  // Until we know which page this is, show neither (it would swap under the finger).
+  const known = !groups.loading;
+  const [preview, setPreview] = useState<PhotoWithGroup | null>(null);
   const activity = useActivity();
 
   const actions = [
-    { to: '/groups?create=1', label: t.home.newEvent, icon: Plus, primary: true },
     { to: '/groups', label: t.home.myGroups, icon: Users },
     { to: '/upload', label: t.home.uploadPhotos, icon: Upload },
     { to: '/me/photos', label: t.home.photosOfMe, icon: Images },
@@ -35,6 +38,18 @@ export default function Home() {
         title={t.home.greeting(profile?.full_name?.split(' ')[0] ?? '')}
         subtitle={t.home.subtitle}
       />
+
+      {/* The organiser's first step, and the main action of the app. */}
+      <section className="mb-6 rounded-2xl border border-teal-100 bg-white p-4 shadow-sm sm:p-5">
+        {!known ? <Spinner /> : isNew ? <div className="mb-4"><HowItWorks /></div> : <p className="mb-3 text-sm text-slate-600">{t.home.newEventHint}</p>}
+        <Link
+          to="/groups?create=1"
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-6 text-base font-semibold text-white shadow-sm transition hover:bg-teal-800 sm:w-auto sm:max-w-xs"
+        >
+          <Plus size={22} /> {t.home.newEvent}
+        </Link>
+        {isNew && <p className="mt-3 text-sm text-slate-500">{t.home.joinHint}</p>}
+      </section>
 
       {profile && !profile.face_enrolled_at && (
         <Link
@@ -70,22 +85,20 @@ export default function Home() {
         </section>
       )}
 
-      <div className="mb-10 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {actions.map((a) => (
-          <Link
-            key={a.to}
-            to={a.to}
-            className={
-              a.primary
-                ? 'flex flex-col items-center gap-2 rounded-2xl bg-teal-700 px-4 py-5 text-sm font-medium text-white shadow-sm transition hover:bg-teal-800'
-                : 'flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-teal-400'
-            }
-          >
-            <a.icon size={22} />
-            {a.label}
-          </Link>
-        ))}
-      </div>
+      {known && !isNew && (
+        <div className="mb-10 grid grid-cols-3 gap-3">
+          {actions.map((a) => (
+            <Link
+              key={a.to}
+              to={a.to}
+              className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-4 text-center text-sm font-medium text-slate-700 shadow-sm transition hover:border-teal-400"
+            >
+              <a.icon size={22} />
+              {a.label}
+            </Link>
+          ))}
+        </div>
+      )}
 
       {mine.data && mine.data.length > 0 && (
         <Link to="/me/photos" className="mb-8 flex min-h-11 items-center text-sm font-medium text-teal-700 hover:underline">
@@ -93,27 +106,27 @@ export default function Home() {
         </Link>
       )}
 
-      <h2 className="mb-4 text-xl font-bold text-slate-900">{t.home.recentPhotos}</h2>
-      <ErrorBanner error={recent.error} onRetry={() => void recent.reload()} />
-      {recent.loading ? (
-        <Spinner />
-      ) : !recent.data?.length ? (
-        <EmptyState icon={<Images size={40} />} title={t.home.noPhotosTitle}>
-          {t.home.noPhotosBody}
-        </EmptyState>
-      ) : (
-        <PhotoGrid
-          photos={recent.data}
-          caption={(p) => p.group?.name ?? null}
-          onOpen={(p) => setPreview(r2PublicUrl(p.storage_key))}
-        />
+      {known && !isNew && (
+        <>
+          <h2 className="mb-4 text-xl font-bold text-slate-900">{t.home.recentPhotos}</h2>
+          <ErrorBanner error={recent.error} onRetry={() => void recent.reload()} />
+          {recent.loading ? (
+            <GridSkeleton count={6} />
+          ) : recent.error ? null : !recent.data?.length ? (
+            <EmptyState icon={<Images size={40} />} title={t.home.noPhotosTitle}>
+              {t.home.noPhotosBody}
+            </EmptyState>
+          ) : (
+            <PhotoGrid
+              photos={recent.data}
+              caption={(p) => p.group?.name ?? null}
+              onOpen={(p) => setPreview(p)}
+            />
+          )}
+        </>
       )}
 
-      {preview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setPreview(null)}>
-          <img src={preview} alt="" className="max-h-full max-w-full rounded-xl" />
-        </div>
-      )}
+      {preview && <PhotoPreview photo={preview} onClose={() => setPreview(null)} />}
     </div>
   );
 }

@@ -1,7 +1,14 @@
 // src/hooks/usePaged.ts — paginated list with "load more", local edits and reload
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
-import type { AppError, Result } from '@/lib/result';
+import { toAppError, type AppError, type Result } from '@/lib/result';
+import { withTimeout } from '@/lib/timeout';
 import type { Page } from '@/api/entities';
+
+/** Longer than this without an answer is shown as an error with a retry, not an endless spinner. */
+const LIST_TIMEOUT_MS = 25_000; // the request itself is cancelled a little earlier (supabaseClient)
+
+const timed = <T,>(work: Promise<Result<T>>): Promise<Result<T>> =>
+  withTimeout(work, LIST_TIMEOUT_MS).catch((err) => ({ data: null, error: toAppError(err) }));
 
 export function usePaged<T>(loader: (page: Page) => Promise<Result<T[]>>, deps: DependencyList, pageSize = 60) {
   const [items, setItems] = useState<T[]>([]);
@@ -9,6 +16,7 @@ export function usePaged<T>(loader: (page: Page) => Promise<Result<T[]>>, deps: 
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  const [moreError, setMoreError] = useState<AppError | null>(null);
   const loaderRef = useRef(loader);
   const requestId = useRef(0);
   const countRef = useRef(0);
@@ -19,17 +27,23 @@ export function usePaged<T>(loader: (page: Page) => Promise<Result<T[]>>, deps: 
 
   const loadFirst = useCallback(async () => {
     const id = ++requestId.current;
-    const res = await loaderRef.current({ limit: pageSize, offset: 0 });
+    const res = await timed(loaderRef.current({ limit: pageSize, offset: 0 }));
     if (id !== requestId.current) return;
-    const rows = res.data ?? [];
+    setMoreError(null);
+    setError(res.error);
+    setLoading(false);
+    if (res.error) return; // keep showing what we have
+    const rows = res.data;
     countRef.current = rows.length;
     setItems(rows);
     setHasMore(rows.length === pageSize);
-    setError(res.error);
-    setLoading(false);
   }, [pageSize]);
 
   useEffect(() => {
+    // Another filter or group: never leave the previous one's photos under it.
+    setItems([]);
+    setHasMore(false);
+    setLoading(true);
     void loadFirst();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
@@ -42,10 +56,11 @@ export function usePaged<T>(loader: (page: Page) => Promise<Result<T[]>>, deps: 
   const loadMore = useCallback(async () => {
     const id = requestId.current;
     setLoadingMore(true);
-    const res = await loaderRef.current({ limit: pageSize, offset: countRef.current });
+    const res = await timed(loaderRef.current({ limit: pageSize, offset: countRef.current }));
     setLoadingMore(false);
     if (id !== requestId.current) return; // list was reset meanwhile
-    if (res.error) return setError(res.error);
+    setMoreError(res.error);
+    if (res.error) return;
     countRef.current += res.data.length;
     setItems((prev) => [...prev, ...res.data]);
     setHasMore(res.data.length === pageSize);
@@ -65,5 +80,5 @@ export function usePaged<T>(loader: (page: Page) => Promise<Result<T[]>>, deps: 
     setItems((prev) => prev.map((x) => next(x) ?? x));
   }, []);
 
-  return { items, hasMore, loading, loadingMore, error, reload, loadMore, removeWhere, replaceWhere };
+  return { items, hasMore, loading, loadingMore, error, moreError, reload, loadMore, removeWhere, replaceWhere };
 }

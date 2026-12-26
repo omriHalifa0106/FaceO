@@ -1,7 +1,7 @@
 // src/components/Layout.tsx — app shell for authenticated pages
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { Home, Images, LogOut, Menu, ScanFace, ShieldCheck, Upload, User as UserIcon, Users, X } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Home, Images, LogOut, Menu, Plus, ScanFace, ShieldCheck, Upload, User as UserIcon, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useActivity } from '@/hooks/useActivity';
@@ -9,6 +9,8 @@ import { startActivityPolling } from '@/lib/activity';
 import { Avatar, cn } from '@/components/ui';
 import Logo from '@/components/Logo';
 import { useSignOut } from '@/components/SignOutDialog';
+import SaveStatus from '@/components/SaveStatus';
+import UploadStatus from '@/components/UploadStatus';
 import GuestLimits from '@/components/GuestLimits';
 import { useI18n } from '@/i18n/I18nProvider';
 
@@ -20,6 +22,9 @@ const NAV = [
   { to: '/profile', key: 'profile', icon: UserIcon, end: false },
 ] as const;
 /** Guests (no account) only have their photos, their groups and their profile. */
+/** Uploading happens inside an event, so on phones its place goes to "New event", in the middle. */
+const BOTTOM_BAR_KEYS = ['home', 'groups', 'photosOfMe', 'profile'];
+const NEW_EVENT = '/groups?create=1';
 const GUEST_NAV_KEYS = new Set<string>(['groups', 'photosOfMe', 'profile']);
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -35,6 +40,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const activity = useActivity();
   const badgeFor = (key: (typeof NAV)[number]['key']) => (key === 'groups' ? activity.total : 0);
   const navItems = isGuest ? NAV.filter((item) => GUEST_NAV_KEYS.has(item.key)) : NAV;
+  const bottomItems = isGuest ? navItems : navItems.filter((item) => BOTTOM_BAR_KEYS.includes(item.key));
   const badge = (n: number, className: string) =>
     n > 0 && (
       <span
@@ -48,6 +54,15 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   const nav = (
     <nav className="space-y-1 p-4">
+      {!isGuest && (
+        <Link
+          to={NEW_EVENT}
+          onClick={() => setMobileOpen(false)}
+          className="mb-3 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
+        >
+          <Plus size={19} /> {t.nav.newEvent}
+        </Link>
+      )}
       {navItems.map((item) => (
         <NavLink
           key={item.to}
@@ -155,23 +170,37 @@ export default function Layout({ children }: { children: ReactNode }) {
             <GuestLimits text={t.guestLimits.blocked} />
           </div>
         )}
+        <UploadStatus />
         <div className="mx-auto max-w-6xl">{children}</div>
+        <SaveStatus />
       </main>
 
       {/* Phone bottom bar: primary navigation within reach of the thumb. */}
       <nav
         aria-label={t.common.menu}
-        style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${bottomItems.length + (isGuest ? 0 : 1)}, minmax(0, 1fr))` }}
         className="fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {navItems.map((item) => (
+        {!isGuest && (
+          <Link
+            to={NEW_EVENT}
+            // Middle column; the four links flow around it.
+            className="col-start-3 row-start-1 flex h-16 flex-col items-center justify-end gap-0.5 pb-2 text-[11px] font-semibold text-teal-700"
+          >
+            <span className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg ring-4 ring-white">
+              <Plus size={26} />
+            </span>
+            {t.nav.newEvent}
+          </Link>
+        )}
+        {bottomItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             className={({ isActive }) =>
               cn(
-                'flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+                'row-start-1 flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
                 isActive ? 'text-teal-700' : 'text-slate-500',
               )
             }

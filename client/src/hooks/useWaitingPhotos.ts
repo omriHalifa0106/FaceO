@@ -3,7 +3,7 @@
 // The server finds faces in the background (the app may even be closed). While
 // photos are waiting and this page is visible, poll their status every few
 // seconds and report the ones that finished, so the page can refresh them.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Photo } from '@/api/entities';
 import type { Photo as PhotoRow, UUID } from '@/types';
 
@@ -48,7 +48,7 @@ export function useWaitingPhotos(groupId: UUID, onFinished: (photoIds: UUID[]) =
     void reload();
   }, [groupId, reload]);
 
-  const pending = (rows ?? []).filter((p) => p.face_status === 'pending');
+  const pending = useMemo(() => (rows ?? []).filter((p) => p.face_status === 'pending'), [rows]);
   const polling = pending.length > 0;
   useEffect(() => {
     if (!polling) return;
