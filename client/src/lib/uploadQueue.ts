@@ -576,7 +576,13 @@ export function retryFailedUploads(groupId: UUID) {
 }
 
 function discard(which: (i: UploadItem) => boolean) {
-  const ids = [...items.values()].filter(which).map((i) => i.id);
+  const dropped = [...items.values()].filter(which);
+  const ids = dropped.map((i) => i.id);
+  // Bytes already up: the photo may be saved, or be saved this very moment.
+  // Remember it, so picking the file again looks for that photo first
+  // (`sameAsKey`) instead of adding it twice.
+  const maybeSaved = dropped.filter((i) => i.key);
+  for (const i of maybeSaved) finished.set(`${i.groupId}|${i.fingerprint}`, i.key!);
   for (const id of ids) {
     items.delete(id); // first, so the aborted upload finds nothing to update
     active.get(id)?.abort();
@@ -584,7 +590,11 @@ function discard(which: (i: UploadItem) => boolean) {
     files.delete(id);
   }
   notify();
-  void quietly(uploadStore.remove(ids));
+  void quietly(
+    uploadStore
+      .remove(ids)
+      .then(() => uploadStore.putItems(maybeSaved.map((i) => ({ ...i, stage: 'done', error: undefined, retryAt: undefined, stored: false })))),
+  );
   pump();
 }
 
